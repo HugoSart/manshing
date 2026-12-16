@@ -1,5 +1,5 @@
 import { clamp, inside } from "./geometry.js";
-import { BAITS, BALLOON_PRICE, REEL, STEP_OUT, UPGRADE_PRICES, baitPosition, nearestCatch, vehicleApproach } from "./round.js";
+import { BAITS, BALLOON_PRICE, REEL, STEP_OUT, UPGRADE_PRICES, baitPosition, catchPayout, nearestCatch, vehicleApproach } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
 const HUD = [328, 12, 144, 32];
@@ -171,8 +171,7 @@ export function worldRenderer(canvas, art, scene) {
     sprite("props/item_pearl", 338 - Math.max(0, width - 27), 23);
     text(value, 369 - width, 24, pearl);
     sprite(baitAsset(tier), 387, 27);
-    text(BAITS[tier - 1], 401, 18);
-    text("Tier " + tier, 401, 29);
+    text(BAITS[tier - 1], 401, 24);
   }
 
   function worldEffects(round, used, playable) {
@@ -192,6 +191,19 @@ export function worldRenderer(canvas, art, scene) {
       } else if (e.kind === "splash") {
         const splash = "fx/fx_water_splash_entry";
         sprite(splash, e.x, e.y + 2, frameAt(splash, age));
+      } else if (e.kind === "critical" && playable) {
+        const y = Math.round(18 - 8 * (1 - clamp(age / 0.16, 0, 1)) ** 2
+          - 8 * clamp((age - 0.82) / 0.18, 0, 1));
+        used.push([179, y, 123, 14]);
+        panel("ui/ui_prompt_chip", 189, y, 102);
+        centered("Critical Catch", 240, y + 4, 7, amber);
+        const spread = 54 + Math.round(5 * clamp(age / 0.4, 0, 1));
+        for (const direction of [-1, 1]) {
+          const x = 240 + spread * direction;
+          const sparkle = Math.floor(age * 10) % 2 ? foam : amber;
+          rect(x - 2, y + 6, 5, 1, sparkle);
+          rect(x, y + 4, 1, 5, sparkle);
+        }
       }
     }
   }
@@ -307,7 +319,8 @@ export function worldRenderer(canvas, art, scene) {
       }
       const grab = !carried && nearestCatch(round);
       if (carried) {
-        label(used, "drop-action", fishBounds, scene.inBay(carried.x) ? "E · Drop in bay" : "E · Drop");
+        label(used, "drop-action", fishBounds, scene.inBay(carried.x) ?
+          "Sell human for $" + catchPayout(carried) : "E · Drop");
       } else if (grab) {
         const bounds = box(grab.x, grab.y + 1, 30, 18);
         const [x, y, w, h] = bounds;

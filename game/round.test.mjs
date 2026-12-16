@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { pointerAt, sceneGeometry, viewport } from "./geometry.js";
-import { REEL, buy, castClick, freshRound, interactCatch, nearestCatch, stepAscent, stepRound, toggleShop } from "./round.js";
+import { REEL, buy, castClick, catchPayout, freshRound, interactCatch, nearestCatch, stepAscent, stepRound, toggleShop } from "./round.js";
 import { panelButtons } from "./render.js";
 import { animationFrame, citizenAsset, citizenLayers } from "./art.js";
 
@@ -21,7 +21,7 @@ function fixture(random = () => 0) {
     const frames = Math.round(seconds * 120);
     for (let i = 0; i < frames; i++) stepRound(round, scene, 1 / 120, move, e => events.push(e), depth);
   }
-  const click = (point = aim) => castClick(round, scene, point, mouth);
+  const click = (point = aim) => castClick(round, scene, point, mouth, e => events.push(e));
   function until(predicate, limit = 6) {
     for (let i = 0; i < limit * 120 && !predicate(); i++) advance(1 / 120);
     assert.ok(predicate(), "condition reached within " + limit + "s");
@@ -135,10 +135,10 @@ test("balloon is independent of bait tier and freezes the round until the escape
 });
 
 test("sand-only casts, early clicks, two-second rest and no candidate retraction", () => {
-  const { round, advance, click, until } = fixture();
+  const { round, events, advance, click, until } = fixture();
   for (const bad of [null, { x: 71, y: 91 }, { x: 200, y: 87 }, { x: 200, y: 94 }]) click(bad);
   assert.equal(round.cast, null);
-  round.citizens[0].state = "departing";
+  round.citizens[0].tier = 2;
   click();
   const cast = round.cast;
   advance(1);
@@ -150,29 +150,72 @@ test("sand-only casts, early clicks, two-second rest and no candidate retraction
   until(() => cast.state === "retract");
   assert.ok(round.time - 0.32 >= 2);
   until(() => round.cast === null);
+  assert.equal(round.citizens[0].state, "walk");
+  assert.deepEqual(round.effects, []);
+  assert.deepEqual(events, []);
   assert.equal(round.pearls, 0);
 });
 
-test("closest available walker is chosen once, ties favor arrival order, live tier is retained", () => {
-  const { round, events, click, until } = fixture();
+test("closest compatible walker wins, ties favor arrival order, and upgrades preserve cast eligibility", () => {
+  const { round, events, advance, click, until } = fixture();
   const opening = round.citizens[0];
-  const first = { ...opening, x: 180, facing: -1, tier: 2 };
-  const second = { ...opening, x: 200 };
-  const closer = { ...opening, x: 190, state: "departing" };
-  const farther = { ...opening, x: 100, facing: -1 };
+  const first = { ...opening, x: 125 };
+  const second = { ...first };
+  const closer = { ...opening, x: 156, tier: 2 };
+  const farther = { ...opening, x: 100 };
   round.citizens = [farther, first, second, closer];
-  click({ x: 190, y: 91 });
-  round.tier = 2;
+  click();
+  advance(1);
+  Object.assign(round.fish, { x: 424, y: 214 });
+  toggleShop(round, scene);
+  round.pearls = 12;
+  buy(round, "upgrade", event => events.push(event));
+  assert.equal(round.tier, 2);
+  advance(3);
+  toggleShop(round, scene);
   until(() => round.cast.state === "approach");
+  assert.ok(Math.abs(closer.x - aim.x) < Math.abs(first.x - aim.x));
+  assert.equal(closer.state, "walk");
   // Place a later arrival right on the cast after target selection.
-  round.citizens.push({ ...opening, x: 190 });
+  round.citizens.push({ ...opening, x: aim.x });
   assert.equal(round.cast.citizen, first);
   until(() => round.cast.state === "tug");
   assert.deepEqual(events, ["tug"]);
+  assert.equal(round.cast.citizen, first);
+  advance(0.31);
   click();
-  assert.equal(round.effects[0].label, "Requires Tier 2");
-  assert.equal(round.catches.length, 0);
+  assert.equal(round.catches[0].tier, 1);
+  assert.deepEqual(round.effects, []);
   assert.equal(round.pearls, 0);
+});
+
+test("critical feedback fires once within 0.30 gameplay seconds and expires during play", () => {
+  for (const [delay, critical] of [[0, true], [0.30, true], [0.30 + 1 / 120, false]]) {
+    const { round, events, advance, click, until } = fixture();
+    click();
+    advance(1);
+    click();
+    assert.deepEqual(round.effects, []);
+    assert.deepEqual(events, []);
+    until(() => round.cast.state === "tug");
+    advance(delay);
+    Object.assign(round.fish, { x: 424, y: 214 });
+    toggleShop(round, scene);
+    advance(2);
+    click();
+    toggleShop(round, scene);
+    click();
+    click();
+    assert.equal(round.catches.length, 1);
+    assert.equal(round.catches[0].critical, critical);
+    assert.deepEqual(events, critical ? ["tug", "critical"] : ["tug"]);
+    assert.deepEqual(round.effects.map(e => e.kind), critical ? ["critical"] : []);
+    advance(0.9);
+    assert.equal(round.effects.some(e => e.kind === "critical"), critical);
+    advance(0.2);
+    assert.equal(round.effects.some(e => e.kind === "critical"), false);
+    assert.equal(round.mode, "play");
+  }
 });
 
 test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", () => {
@@ -234,13 +277,13 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   round.tier = 3;
   interactCatch(round, scene);
   until(() => round.pearls > 0);
-  assert.equal(round.pearls, 4);
+  assert.equal(round.pearls, 8);
   assert.equal(round.stamp, round.time);
   assert.equal(round.catches.length, 0);
-  assert.ok(round.effects.some(e => e.kind === "sale" && e.payout === 4));
+  assert.ok(round.effects.some(e => e.kind === "sale" && e.payout === 8));
   advance(1);
-  assert.equal(round.pearls, 4);
-  assert.deepEqual(events, ["tug", "tug", "splash", "sale"]);
+  assert.equal(round.pearls, 8);
+  assert.deepEqual(events, ["tug", "tug", "critical", "splash", "sale"]);
 });
 
 test("arrival weights use all three tiers at their exact boundaries", () => {
@@ -314,6 +357,7 @@ test("arrivals cannot take bait and beach time pauses during approach and tug", 
   until(() => round.cast === null);
   advance(1);
   const walker = round.citizens.find(c => c !== opening);
+  round.tier = walker.tier;
   click({ x: 125, y: 91 });
   until(() => round.cast.state === "approach");
   const walkTime = walker.walkTime;
@@ -327,13 +371,15 @@ test("arrivals cannot take bait and beach time pauses during approach and tug", 
   assert.equal(walker.x, scene.entrance[0]);
 });
 
-test("matched catches preserve their selected art and pay 4, 8 or 16 once on bay impact", () => {
-  for (const tier of [1, 2, 3]) {
+test("ordinary and critical catches preserve their art and pay once on bay impact", () => {
+  for (const [tier, delay, payout] of [[1, 0.5, 4], [2, 0.5, 8], [3, 0.5, 16],
+    [1, 0, 8], [2, 0, 16], [3, 0, 32]]) {
     const { round, advance, click, until } = fixture(() => 0.99);
     const walker = round.citizens[0];
     walker.tier = round.tier = tier;
     click();
     until(() => round.cast.state === "tug");
+    advance(delay);
     const active = round.citizens.length;
     click();
     assert.equal(round.citizens.length, active - 1);
@@ -348,14 +394,15 @@ test("matched catches preserve their selected art and pay 4, 8 or 16 once on bay
     advance(1 / 120);
     assert.ok(scene.inBay(body.x));
     assert.deepEqual(identity(body), identity(walker));
+    assert.equal(catchPayout(body), payout);
     round.tier = 1;
     interactCatch(round, scene);
     assert.equal(round.pearls, 0);
     until(() => round.pearls > 0);
-    assert.equal(round.pearls, [4, 8, 16][tier - 1]);
+    assert.equal(round.pearls, payout);
     assert.equal(round.catches.length, 0);
     advance(3);
-    assert.equal(round.pearls, [4, 8, 16][tier - 1]);
+    assert.equal(round.pearls, payout);
   }
 });
 

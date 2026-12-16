@@ -6,7 +6,7 @@
 
 Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally using nearest-neighbor sampling. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
 
-Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), with a 144 × 32 opaque plate. Give the balance and bait separate cells with a 1 px divider. The balance reads as a pearl icon and a right-aligned count. The other cell shows the bait silhouette, its name, and an explicit `Tier 1`, `Tier 2`, or `Tier 3` label. The HUD remains visible during the shop and ascent. It reflects the equipped tier immediately after purchase and the balance on the same frame as a sale or purchase.
+Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), with a 144 × 32 opaque plate. Give the balance and bait separate cells with a 1 px divider. The balance reads as a pearl icon and a right-aligned count. The other cell shows the equipped bait silhouette and name. The HUD remains visible during the shop and ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
 
 ## Annotated wireframes
 
@@ -35,7 +35,7 @@ Center a 232 × 144 Ink panel at (124, 63). Stack the title, 88 × 24 Play butto
 ```text
 ┌───────────────────────────────────────────────────────────────┐
 │ SKY                                   [ pearl 0 │ Record    ] │
-│                                       [         │ Tier 1    ] │
+│                                       [         │           ] │
 │ road       walker   [ !  Click to reel ]                     │
 │___P________sand_____[ timer track      ]__                    │
 │                           *bait          \==== waterline ==== │
@@ -54,7 +54,7 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 ```text
 ┌───────────────────────────────────────────────────────────────┐
 │ Frozen scene                         [ pearl 12 │ Record    ] │
-│                                      [          │ Tier 1    ] │
+│                                      [          │           ] │
 │             ┌──────────────────────────────────┐             │
 │             │ Shop                  Q · Close  │             │
 │             │ Equipped · Record / Tier 1      │             │
@@ -101,10 +101,10 @@ Place the reel cue first, then timed results or payout, then action prompts. Sup
 | Active cast | Draw a 1 px line core from mouth to bait with contrast against the local scene. Keep it slack during travel, the 2-second rest, and the chosen walker's approach. Keep the bait silhouette visible. Early clicks leave this state active. | Straighten the line on tug. Retract on no candidate, failure, or successful reel. Restore aim when idle and eligible. |
 | Tug opens the 1.25-second reel window | Bob an outlined Amber exclamation mark beside the bait and reaching hand. Put `Click to reel` and a 48 × 4 timer there on one Ink plate. Start full on the tug ping. Shrink fill from right to left in proportion to remaining gameplay time while the track stays visible. | A fresh click resolves the attempt, or the empty timer resolves to Too late. Remove the mark, timer, and prompt on resolution. |
 | Reel window expires | Coral-edged `Too late` chip by the last bait location. | Hold for 1.0 gameplay second or until superseded by a new reel cue. |
-| In-window click with insufficient bait tier | Coral-edged `Requires Tier 2` or `Requires Tier 3` chip by the last bait position. The live cast's launch tier governs the check. | Hold for 1.0 gameplay second or until superseded by a new reel cue. |
+| Reel within the first 0.30 gameplay seconds | Show a compact animated `Critical Catch` chip with Amber text and sparkles at the top center, and play a celebratory chime. | Dismiss after 1 gameplay second. Keep play active. |
 | Carrying a catch | Use the fish-side `E · Drop` chip and hide aim marks. An attempted cast adds `Drop catch to cast` at the fish for 1.0 gameplay second. Carrying and the blocked click preserve the tow. | Clear the blocked message on release or timeout. |
 | Empty-handed, settled catches in reach | Place four open corner markers 2 px outside the nearest eligible catch silhouette and show `E · Grab` there. Follow changes in the nearest eligible catch. | Remove on grab, loss of eligibility or reach, or the start of carrying. Falling catches have no marker or grab prompt. |
-| Carrying over the bay | Change the E chip to `E · Drop in bay`. Keep the marked floor and end caps visible. | Restore `E · Drop` when leaving the bay, or clear on release. |
+| Carrying over the bay | Show `Sell human for $X`, using the amount payable on impact including any critical bonus. Keep the marked floor and end caps visible. | Restore `E · Drop` when leaving the bay, or clear on release. |
 | E releases a carried catch | Brief `Dropped` chip beside the release point for 0.5 gameplay second. Show the body falling and settling, with the normal grab cue returning when eligible. | Clear on timeout, re-grab, or sale of that catch. |
 | Catch impacts the marked sale floor | On the register stamp and bubble pop, float a pearl and `+4`, `+8`, or `+16` above impact, beside the bay. Update the balance once on the same beat. | Rise 12 px over 0.8 gameplay seconds, then disappear. A release elsewhere has no payout. |
 | Fish enters the counter interaction zone | Show `Q · Shop` beside the counter. | Hide when out of range, in the shop, or during ascent. |
