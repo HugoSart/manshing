@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { pointerAt, sceneGeometry, viewport } from "./geometry.js";
-import { REEL, buy, castClick, freshRound, interactCatch, nearestCatch, stepAscent, stepRound, toggleShop } from "./round.js";
+import { REEL, SHOP_DIALOGUE, buy, castClick, freshRound, interactCatch, nearestCatch, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { panelButtons } from "./render.js";
 import { animationFrame, citizenAsset, citizenLayers } from "./art.js";
 
@@ -99,6 +99,45 @@ test("shop shortfalls, exact prices and an upgraded paused cast", () => {
   assert.equal(round.catches[0].tier, 1);
 });
 
+test("shop dialogue reveals and sounds once per round, even if closed early", () => {
+  const { round, events, advance } = fixture();
+  const message = SHOP_DIALOGUE.join(" ");
+  assert.equal(message, "Hey, do you have some humans to sell? Upgrade your bait to catch the rich folks, I can pay more for them. Keep this between us, ok?");
+  for (const line of SHOP_DIALOGUE) {
+    const glyphs = atlas.assets["ui/ui_font_7"].glyphs;
+    assert.ok([...line].reduce((width, letter) => width + glyphs[letter][4], 0) <= 232);
+  }
+  const reveal = (elapsed = 0.035) => stepShop(round, elapsed, event => events.push(event));
+  toggleShop(round, scene);
+  reveal();
+  assert.equal(round.shopReveal, null);
+  Object.assign(round.fish, { x: 424, y: 214 });
+  toggleShop(round, scene);
+  for (let i = 1; i <= 5; i++) {
+    reveal();
+    assert.equal(round.shopReveal, i);
+  }
+  assert.deepEqual(events, Array(4).fill("shopText"));
+  advance(2);
+  assert.equal(round.time, 0);
+  toggleShop(round, scene);
+  reveal();
+  toggleShop(round, scene);
+  reveal();
+  assert.equal(round.shopReveal, message.length);
+  assert.equal(events.length, 4);
+
+  const fresh = freshRound(scene);
+  Object.assign(fresh.fish, { x: 424, y: 214 });
+  toggleShop(fresh, scene);
+  assert.equal(fresh.shopReveal, 0);
+  for (let i = 0; i < message.length; i++) stepShop(fresh, 0.035, event => events.push(event));
+  assert.equal(fresh.shopReveal, message.length);
+  assert.equal(events.length, 4 + message.replaceAll(" ", "").length);
+  stepShop(fresh, 0.035, event => events.push(event));
+  assert.equal(events.length, 4 + message.replaceAll(" ", "").length);
+});
+
 test("balloon is independent of bait tier and freezes the round until the escape finishes", () => {
   for (const tier of [1, 2, 3]) {
     const { round, events, advance, click } = fixture();
@@ -107,11 +146,15 @@ test("balloon is independent of bait tier and freezes the round until the escape
     Object.assign(round.fish, { x: 424, y: 214 });
     toggleShop(round, scene);
     round.tier = tier;
-    round.pearls = 99;
-    assert.equal(panelButtons(round).at(-1).caption, "Need 1");
+    round.pearls = 499;
+    const balloon = panelButtons(round).at(-1);
+    assert.equal(balloon.price, 500);
+    assert.equal(balloon.caption, "Need 1");
+    assert.equal(balloon.disabled, true);
     buyBalloon();
-    assert.equal(round.pearls, 99);
+    assert.equal(round.pearls, 499);
     round.pearls++;
+    assert.equal(panelButtons(round).at(-1).disabled, false);
     buyBalloon();
     buyBalloon();
     assert.equal(round.pearls, 0);
