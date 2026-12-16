@@ -23,7 +23,7 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 
 | Input | Action |
 | --- | --- |
-| WASD or arrow keys | Swim in eight directions. The fish stays underwater until the balloon sequence. |
+| WASD | Swim in eight directions. The fish stays underwater until the balloon sequence. |
 | Mouse | Aim at the sand. Show a reticle and a short cast preview over valid ground. |
 | Left click | Cast at a valid target when idle. Click again during the tug prompt to reel in. |
 | E | Grab the nearest settled catch in reach or drop the one you are carrying. Show the relevant prompt. |

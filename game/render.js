@@ -24,12 +24,12 @@ const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
-const playButton = { id: "play", bounds: [196, 133, 88, 24], caption: "Play" };
+const playButton = { id: "play", bounds: [196, 101, 88, 24], caption: "Play" };
 const okButton = { id: "ok", bounds: [196, 137, 88, 24], caption: "OK" };
 export const menuTitle = "MANSHING";
 export const menuSubtitle = "The Revenge";
 const legend = [
-  ["WASD / ↑ ↓ ← →", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
+  ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
   ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
 ];
 
@@ -257,11 +257,11 @@ export function worldRenderer(canvas, art, scene) {
       centered(menuSubtitle, 258, 65, 9, amber);
       button(playButton, pointer, focused, held);
       legend.forEach(([input, action], i) => {
-        const y = 165 + 14 * i;
+        const y = 149 + 14 * i;
         const width = Math.max(12, measure(input) + 8);
         panel("ui/ui_keycap", 136, y, width);
         centered(input, 136 + width / 2, y + 2);
-        text(action, 228, y + 2);
+        text(action, 244, y + 2);
       });
       sides.clear();
       return;

@@ -71,7 +71,7 @@ async function start() {
   const rest = art.atlas.assets["beachgoers/beachgoer_body_b1_s1_settle"];
   const restDepth = rest.sockets[0].ground[1] - rest.pivot[1];
   const pressed = new Set();
-  const controls = new Set(["w", "a", "s", "d", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "e", "q"]);
+  const controls = new Set(["w", "a", "s", "d", "e", "q"]);
   const key = event => event.key.length === 1 ? event.key.toLowerCase() : event.key;
   const pearlCode = "klapaucius";
   let pearlCodeIndex = 0;
@@ -206,7 +206,7 @@ async function start() {
     keyPress = null;
     activate(id);
   });
-  const direction = (letter, arrow) => Number(pressed.has(letter) || pressed.has(arrow));
+  const direction = letter => Number(pressed.has(letter));
 
   const step = 1 / 120;
   function frame(now) {
@@ -214,8 +214,8 @@ async function start() {
     previous = now;
     carry = round.mode === "play" && !document.hidden ? carry + elapsed : 0;
     const swim = {
-      x: direction("d", "ArrowRight") - direction("a", "ArrowLeft"),
-      y: direction("s", "ArrowDown") - direction("w", "ArrowUp"),
+      x: direction("d") - direction("a"),
+      y: direction("s") - direction("w"),
     };
     while (carry >= step) {
       stepRound(round, scene, step, swim, audio.play, restDepth);

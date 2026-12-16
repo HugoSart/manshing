@@ -21,16 +21,17 @@ Keep screen panels inside an 8 px safe margin. Anchor the 24 px high opaque HUD 
 │       │                                              │       │
 │       │                    [ Play ]                  │       │
 │       │                                              │       │
-│       │ WASD / ↑ ↓ ← →   Swim                       │       │
+│       │ WASD             Swim                        │       │
 │       │ Mouse            Aim at sand                 │       │
 │       │ Left click       Cast / reel                 │       │
 │       │ E                Grab / drop                 │       │
 │       │ Q                Shop (near counter)         │       │
+│       │                                              │       │
 │       └──────────────────────────────────────────────┘       │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside the title and subtitle. Center the 88 × 24 Play button below the title block, followed by five single-line legend rows. Align input tokens and actions in two columns. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
+Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside the title and subtitle. Center the 88 × 24 Play button at (196, 101) below the title block. Start the five single-line legend rows at y = 149 with 14 px between row tops and 20 px below the last keycap. Align keycaps at x = 136 and action labels at x = 244. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
 
 ### Playfield
 
@@ -155,7 +156,7 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | HUD plate and cells | Variable width × 24 | Balance, divider, line icon, and three equipped bait states. |
 | Menu, dialogue, catalog, and win frames | 272 × 204, 256 × 140, 256 × 200, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
 | Play, OK, and purchase buttons | 88 × 24, 88 × 24, 64 × 24 | Rest, hover, focus, press, affordable purchase, and disabled purchase. |
-| Input keycaps and prompt chips | 12 × 12 minimum keycaps, 14 px single-line chips | WASD, arrows, E, Q, Mouse, and Left click. Chip text and accents follow the feedback table. Include a 1 px elbow leader. |
+| Input keycaps and prompt chips | 12 × 12 minimum keycaps, 14 px single-line chips | WASD, E, Q, Mouse, and Left click. Chip text and accents follow the feedback table. Include a 1 px elbow leader. |
 | Aim marks and cast line | 9 × 9 reticle, 2 × 2 preview dots, 1 px line core | Open valid and slashed invalid reticles, two-tone dotted preview, slack and taut line. |
 | Reel marker and timer | 7 × 11 mark, 48 × 4 track, 24 px prompt plate height | Bob the mark by 2 px on a 0.4-second loop. Shrink the fill leftward in whole pixels over 1.25 seconds. |
 | Grab corners and sale-floor marker | Four 4 × 4 corners, 48 px floor stripe span | Corners follow the nearest eligible body. Use a 2 px Amber stripe with solid end caps for the bay. |

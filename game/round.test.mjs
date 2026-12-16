@@ -119,7 +119,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   type("paucius");
   type("kla");
   assert.equal(draw(), "");
-  move("ArrowRight", 22);
+  move("d", 22);
   move("s", 18);
   tap("q");
   type(code);
@@ -169,8 +169,8 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   tap("Enter");
   tap("Enter");
   type("paucius");
-  move("ArrowRight", 22);
-  move("ArrowDown", 18);
+  move("d", 22);
+  move("s", 18);
   type(code);
   assert.equal(draw(), "");
   tap("q");
