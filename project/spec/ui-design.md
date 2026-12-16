@@ -6,7 +6,7 @@
 
 Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally and use browser filtering for the final downscale to preserve thin glyph strokes. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
 
-Keep screen panels inside an 8 px safe margin. Anchor the 24 px high opaque HUD at (8, 238). Separate the pearl icon and right-aligned balance from the Manshing Line and equipped bait icons with a 1 px divider. During play, place the 200 × 28 objective plate at (8, 206), 4 px above the HUD. Both appear after the Hamburguer confirmation. The HUD remains visible above the shop scrim and during ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
+Keep screen panels inside an 8 px safe margin. Anchor the 24 px high opaque HUD at (8, 206). Separate the pearl icon and right-aligned balance from the Manshing Line and equipped bait icons with a 1 px divider. During play, place the 200 × 28 objective plate at (8, 234), 4 px below the HUD. Both appear after the Hamburguer confirmation. The HUD remains visible above the shop scrim and during ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
 
 ## Annotated wireframes
 
@@ -44,9 +44,9 @@ Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside 
 │                               ···line······· ><> fish        │
 │                                            [ E · Drop ]      │
 │                                  [ E · Grab ]*     [Q·Shop]* │
-│[ Objective: Go to the clouds ]    catch          bay counter │
-│[ Buy the Balloon             ] ______o________|=====|_[shop]_│
-│[ pearl 0 │ line bait ]                                        │
+│[ pearl 0 │ line bait ]            catch          bay counter │
+│[ Objective: Go to the clouds ] ______o_______|=====|_[shop]_│
+│[ Buy the Balloon             ]                                │
 └───────────────────────────────────────────────────────────────┘
 ```
 

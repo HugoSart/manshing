@@ -75,7 +75,7 @@ The diagram marks placement in logical pixels, with the origin at the top left. 
 - **D. Swim route.** Connect the surface casting position to the floor and shop with open teal. The beach cutaway slopes down toward the left end of the continuous ocean floor near x 205, y 238. Keep foreground scenery out of the fish and tow path.
 - **E. Landing and recovery.** Reserve roughly x 225–344 at y 238 for catches. A subdued floor lip and contact shadow ground the body. Keep the area above clear for the fall, bounce, and grab prompt. Use the face and accessory highlights to locate a settled catch against the teal.
 - **F. Shop.** Place the storefront in roughly x 350–469, y 182–238, with an open, roof-free drop approach over x 358–405. Mark that floor span with a continuous Amber stripe and solid end caps aligned to the sale floor. Put the counter and amber window to the right of the bay. Add the pearl sign and timber framing to give the storefront a nautical profile while leaving clear teal behind a carried catch above the bay.
-- **G. HUD.** Reserve the bottom-left area for the pearl balance, line and bait icons, and the objective above them. Anchor short contextual prompts near their actor or target with enough offset to preserve the face, bait, and bay markings.
+- **G. HUD.** Reserve the bottom-left area for the pearl balance and line and bait icons, with the objective below them. Anchor short contextual prompts near their actor or target with enough offset to preserve the face, bait, and bay markings.
 
 ## Character silhouettes and motion
 

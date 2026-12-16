@@ -5,7 +5,7 @@ import {
 } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
-const objective = [8, 206, 200, 28];
+const objective = [8, 234, 200, 28];
 const lineIcon = [
   "....####....",
   "...#++++#...",
@@ -270,7 +270,7 @@ export function worldRenderer(canvas, art, scene) {
     const pose = fishPose(assets, round);
     const fishBounds = box(fish.x, fish.y, 28, 20);
     const hud = round.hasLine && round.mode !== "win"
-      ? [8, 238, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
+      ? [8, 206, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
       : null;
     const showObjective = playable && round.hasLine;
     const used = [fishBounds, scene.bay];
