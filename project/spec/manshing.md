@@ -8,7 +8,7 @@ Manshing is a single-player, 2D pixel-art browser game played on a fixed side-vi
 
 ## Round flow
 
-On the first cast, the player can see a beachgoer on the sand, the shop under the water, and a vinyl record in the bait slot. Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. The shop shows the next upgrade and the 500-pearl balloon from the start, so the player can decide whether to spend pearls on better payouts or save directly for the win.
+On the first cast, the player can see a beachgoer on the sand, the shop under the water, and the Hamburguer in the bait slot. Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. The shop shows the next upgrade and the 500-pearl balloon from the start, so the player can decide whether to spend pearls on better payouts or save directly for the win.
 
 The player swims freely between the casting area, the seafloor, and the shop. A missed cast costs time. Pearls and catches already on the seabed stay available, and the round continues until the player buys the balloon.
 
@@ -46,23 +46,23 @@ Higher-tier walkers continue their stroll past lower-tier bait. The selected wal
 
 ## Citizens and bait
 
-Use pearls as the single spendable currency. The dollars visible in the briefcase are part of the bait art.
+Use pearls as the single spendable currency.
 
 | Tier | Citizen and arrival | Minimum bait | Payout | Initial spawn weight |
 | --- | --- | --- | ---: | ---: |
-| 1 | Poor beachgoer, motorcycle, bikini or swim shorts | '90s vinyl record with a bright sleeve | 4 pearls (1×) | 55% |
+| 1 | Poor beachgoer, motorcycle, bikini or swim shorts | Hamburguer with a toasted bun and dark patty | 4 pearls (1×) | 55% |
 | 2 | Middle-class beachgoer, car, beachwear and oversized designer sunglasses | Expensive athletic sneaker with an original design | 8 pearls (2×) | 30% |
-| 3 | Rich beachgoer, helicopter, beachwear with a large watch and flashy accessories | Half-open briefcase stuffed with dollar bills | 16 pearls (4×) | 15% |
+| 3 | Rich beachgoer, helicopter, beachwear with a large watch and flashy accessories | Brolex Watch with a gold bracelet and round dark dial | 16 pearls (4×) | 15% |
 
-- Start the round with zero pearls and the vinyl record equipped. Spawn one Tier 1 walker at the beginning so the first cast has a target.
+- Start the round with zero pearls and the Hamburguer equipped. Spawn one Tier 1 walker at the beginning so the first cast has a target.
 - Roll one arrival every **6 gameplay seconds** while below a cap of **6** active land citizens. Arriving, wandering, approaching, tugging, and departing citizens count against the cap. Free a slot when a citizen is launched or leaves via the entrance. Vehicles are brief arrival animations. Give wanderers about **18 seconds** after stepping onto the sand, then let them head back to the entrance and leave. Suspend that countdown during bait approach and tug. Vary body shapes, faces, and skin tones across tiers so the vehicles and accessories carry the visual joke.
 - Once a new bait is equipped, schedule its tier as the next arrival if that tier has no available walker. Afterward, if the equipped tier is absent for three eligible spawn rolls, make the next eligible spawn that tier. Keep the remaining arrivals weighted and mixed so aiming close to the intended target matters.
-- At the counter, offer the sneaker for **75 pearls**, then the briefcase for **150 pearls**. Upgrade purchases require the previous tier, deduct pearls once, and immediately equip the new bait for the next cast. Any live cast retains the tier it was launched with. Keep the upgrade button disabled with its price visible if the player is short. While the panel is open, pause the playfield and route clicks to the panel. Resume on close.
-- The balloon is always listed at **500 pearls** and becomes purchasable when the current balance reaches or exceeds that price. One route uses 19 ordinary Tier 1 sales to buy the sneaker with one pearl left, then 19 ordinary Tier 2 sales to buy the briefcase with three pearls left. From there, 32 ordinary Tier 3 sales bring the balance to 515 pearls. A successful rich catch pays as much as four Tier 1 sales, making the briefcase valuable when a helicopter passenger is close enough to target.
+- At the counter, offer the Sneaker for **75 pearls**, then the Brolex Watch for **150 pearls**. Upgrade purchases require the previous tier, deduct pearls once, and immediately equip the new bait for the next cast. Any live cast retains the tier it was launched with. Keep the upgrade button disabled with its price visible if the player is short. While the panel is open, pause the playfield and route clicks to the panel. Resume on close.
+- The balloon is always listed at **500 pearls** and becomes purchasable when the current balance reaches or exceeds that price. One route uses 19 ordinary Tier 1 sales to buy the Sneaker with one pearl left, then 19 ordinary Tier 2 sales to buy the Brolex Watch with three pearls left. From there, 32 ordinary Tier 3 sales bring the balance to 515 pearls. A successful rich catch pays as much as four Tier 1 sales, making the Brolex Watch valuable when a helicopter passenger is close enough to target.
 
 ## Ending and restart
 
-Buying the balloon deducts 500 pearls and closes the panel. The fish immediately equips it, drifts upward through the waterline, and floats through the sky until the whole sprite leaves the screen. Use about **3 seconds** of ascent, with a rising bubble trail below water and a floppy tail above it. Lock play inputs and pause catches and arrivals during the sequence. Show a win screen with **OK** after the fish disappears. OK returns to the main menu. Play starts a fresh round with the record, zero pearls, and a clean set of actors, timers, and effects.
+Buying the balloon deducts 500 pearls and closes the panel. The fish immediately equips it, drifts upward through the waterline, and floats through the sky until the whole sprite leaves the screen. Use about **3 seconds** of ascent, with a rising bubble trail below water and a floppy tail above it. Lock play inputs and pause catches and arrivals during the sequence. Show a win screen with **OK** after the fish disappears. OK returns to the main menu. Play starts a fresh round with the Hamburguer, zero pearls, and a clean set of actors, timers, and effects.
 
 ## Visual design and animation
 
@@ -73,7 +73,7 @@ Use a wide, crisp pixel-art view with bright sand and sky, a strong waterline, d
 | Player fish and shopkeeper | Fish swim loop and tug pose, shopkeeper idle and register pose | Fish squashes on the pull. Shopkeeper stamps the sale with bored efficiency. |
 | Beachgoers | One shared walk cycle with bikini and shorts variants, reach and surprised poses, accessory overlays | A greedy double take, arms flailing on the arc, then a dazed blink on the floor. |
 | Arrivals | Motorcycle, car, helicopter with two rotor states | Passenger steps out in a reusable animation. Helicopter descends and lifts away. |
-| Bait and shop | Vinyl record, sneaker, dollar briefcase, pearl, balloon, register, counter, drop bay | Record spins, sneaker lands sole-first, briefcase flashes cash, pearl payout pops above the floor. |
+| Bait and shop | Hamburguer, Sneaker, Brolex Watch, pearl, balloon, register, counter, drop bay | Each bait stays attached to the line through the cast and settles on its ground contact. Pearl payout pops above the floor. |
 | Scene and effects | Road, parking marker, sand, shoreline, water, seabed, reticle, bubbles, splash | One strong splash and a tiny floor bounce sell the catch. Use simple rotation and position offsets for the arc and ascent. |
 
 Keep the catches wide-eyed and comically intact. Give the tug a sharp ping that coincides with the visual timer, the landing a splash, and the sale a short register chime. The balloon ascent starts with a squeak and a wobble before the fish rises out of frame.

@@ -5,7 +5,7 @@ export const fishTug = "actors/fish_player_tug";
 export const fishAir = "actors/fish_player_air_flop";
 export const citizenAsset = (layer, clip, appearance) =>
   "beachgoers/beachgoer_" + layer + "_" + appearance + "_" + clip;
-export const baitAsset = tier => "props/bait_" + BAITS[tier - 1].toLowerCase();
+export const baitAsset = tier => "props/bait_" + BAITS[tier - 1].toLowerCase().replaceAll(" ", "_");
 const rider = "vehicles/vehicle_motorcycle_rider";
 export const riderAsset = appearance => rider + "_" + appearance.slice(-2);
 
