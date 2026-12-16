@@ -5,14 +5,31 @@ export const REEL = 1.25;
 const TRAVEL = 0.32;
 const RETRACT = 0.22;
 const GRAVITY = 420;
+const ARRIVAL_INTERVAL = 3;
+const BEACH_TIME = 18;
+const LAND_LIMIT = 6;
+const EPSILON = 1e-9;
 
-export function freshRound(scene) {
-  return {
+export const vehicleApproach = tier => tier === 3 ? 0.5 : 0.45;
+export const STEP_OUT = 0.3;
+
+function newCitizen(round, x, tier, state) {
+  const variant = Math.floor(round.random() * 12);
+  return { x, tier, state, facing: 1, since: round.time, walkTime: 0,
+    appearance: "b" + (1 + Math.floor(variant / 6)) + "_s" + (1 + Math.floor(variant / 2) % 3),
+    outfit: variant % 2 ? "bikini" : "shorts" };
+}
+
+export function freshRound(scene, random = Math.random) {
+  const round = {
     mode: "play", time: 0, tier: 1, pearls: 0,
     fish: { x: 319, y: scene.water + 31, facing: -1 },
-    citizens: [{ x: 155, tier: 1, facing: 1, state: "walk", since: 0 }],
+    random, nextArrival: ARRIVAL_INTERVAL, arrival: null,
+    observedTier: 1, pendingTier: null, absentRolls: 0, citizens: [],
     catches: [], carried: null, cast: null, effects: [], stamp: -Infinity, pull: -Infinity,
   };
+  round.citizens.push(newCitizen(round, 155, 1, "walk"));
+  return round;
 }
 
 export function nearestCatch({ fish, catches }) {
@@ -87,7 +104,8 @@ export function castClick(round, scene, point, mouth) {
   // Target a fixed water entry so all accepted casts land near mid-floor.
   const airTime = (-vy + Math.sqrt(vy ** 2 + 2 * GRAVITY * (scene.water - y))) / GRAVITY;
   round.catches.push({
-    tier: citizen.tier, x: citizen.x, y, vy, vx: (303 - citizen.x) / airTime,
+    tier: citizen.tier, appearance: citizen.appearance, outfit: citizen.outfit,
+    facing: citizen.facing, x: citizen.x, y, vy, vx: (303 - citizen.x) / airTime,
     angle: 0, wet: false, state: "launch", since: round.time,
   });
   round.pull = round.time;
@@ -211,6 +229,70 @@ function updateCatch(round, scene, body, dt, sound, restDepth) {
   return true;
 }
 
+function updateCitizens(round, scene, dt) {
+  const { arrival } = round;
+  if (arrival) {
+    const approach = vehicleApproach(arrival.citizen.tier);
+    const age = round.time - arrival.start + EPSILON;
+    if (arrival.citizen.state === "arriving" && age >= approach + STEP_OUT) {
+      phase(round, arrival.citizen, "walk");
+    }
+    if (age >= approach * 2 + STEP_OUT) round.arrival = null;
+  }
+  round.citizens = round.citizens.filter(citizen => {
+    if (citizen.state === "departing") {
+      citizen.x = Math.max(scene.entrance[0], citizen.x - 42 * dt);
+      return citizen.x > scene.entrance[0];
+    }
+    if (citizen.state === "slip" && round.time - citizen.since >= 0.2) {
+      phase(round, citizen, "walk");
+    }
+    if (citizen.state !== "walk" || citizen.since === round.time) return true;
+    citizen.walkTime += dt;
+    if (citizen.walkTime + EPSILON >= BEACH_TIME) {
+      citizen.facing = -1;
+      phase(round, citizen, "departing");
+      return true;
+    }
+    const [left, , width] = scene.sand;
+    const low = left + 10;
+    const high = left + width - 12;
+    citizen.x += citizen.facing * 19 * dt;
+    if ((citizen.x <= low && citizen.facing < 0) || (citizen.x >= high && citizen.facing > 0)) {
+      citizen.facing = -citizen.facing;
+      citizen.x = clamp(citizen.x, low, high);
+    }
+    return true;
+  });
+}
+
+function rollArrival(round, scene) {
+  const available = round.citizens.some(citizen => citizen.tier === round.tier && citizen.state === "walk");
+  if (round.observedTier !== round.tier) {
+    round.observedTier = round.tier;
+    round.pendingTier = available ? null : round.tier;
+    round.absentRolls = 0;
+  }
+  if (available) round.absentRolls = 0;
+  if (round.time + EPSILON < round.nextArrival) return;
+  round.nextArrival += ARRIVAL_INTERVAL;
+  if (round.citizens.length >= LAND_LIMIT) return;
+
+  let tier = round.pendingTier;
+  if (tier === null && round.absentRolls === 3) tier = round.tier;
+  if (tier === null) {
+    const roll = round.random();
+    tier = roll < 0.55 ? 1 : roll < 0.85 ? 2 : 3;
+    if (!available) round.absentRolls++;
+  } else {
+    round.pendingTier = null;
+    round.absentRolls = 0;
+  }
+  const citizen = newCitizen(round, scene.entrance[0], tier, "arriving");
+  round.citizens.push(citizen);
+  round.arrival = { citizen, start: round.time };
+}
+
 export function stepRound(round, scene, dt, swim, sound, restDepth) {
   if (round.mode !== "play") return;
   round.time += dt;
@@ -220,21 +302,11 @@ export function stepRound(round, scene, dt, swim, sound, restDepth) {
   fish.x = clamp(fish.x + swim.x * 96 * dt / magnitude,
     scene.edgeAt(fish.y - 10) + 14, scene.width - 14);
   if (swim.x) fish.facing = Math.sign(swim.x);
-  for (const citizen of round.citizens) {
-    if (citizen.state === "slip" && round.time - citizen.since >= 0.2) phase(round, citizen, "walk");
-    if (citizen.state !== "walk") continue;
-    const [left, , width] = scene.sand;
-    const low = left + 10;
-    const high = left + width - 12;
-    citizen.x += citizen.facing * 19 * dt;
-    if (citizen.x <= low || citizen.x >= high) {
-      citizen.facing *= -1;
-      citizen.x = clamp(citizen.x, low, high);
-    }
-  }
+  updateCitizens(round, scene, dt);
   if (round.carried) placeTow(round, scene);
   round.catches = round.catches.filter(body => updateCatch(round, scene, body, dt, sound, restDepth));
   updateCast(round, dt, sound);
+  rollArrival(round, scene);
   round.effects = round.effects.filter(e => e.end > round.time);
 }
 

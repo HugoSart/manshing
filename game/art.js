@@ -2,12 +2,14 @@ import { BAITS } from "./round.js";
 
 export const fishSwim = "actors/fish_player_swim";
 export const fishTug = "actors/fish_player_tug";
-export const citizenAsset = (layer, clip) => "beachgoers/beachgoer_" + layer + "_b1_s1_" + clip;
+export const citizenAsset = (layer, clip, appearance) =>
+  "beachgoers/beachgoer_" + layer + "_" + appearance + "_" + clip;
 export const baitAsset = tier => "props/bait_" + BAITS[tier - 1].toLowerCase();
+const rider = "vehicles/vehicle_motorcycle_rider";
+export const riderAsset = appearance => rider + "_" + appearance.slice(-2);
 
-const clips = ["walk", "double_take", "reach", "slip", "launch", "tumble", "settle", "carry"];
-export function citizenLayers(tier) {
-  const layers = ["body", "outfit_shorts", "front_arm"];
+export function citizenLayers({ tier, outfit }) {
+  const layers = ["body", "outfit_" + outfit, "front_arm"];
   if (tier === 2) layers.push("tier_2_glasses");
   if (tier === 3) layers.push("tier_3_watch", "tier_3_chain");
   return layers;
@@ -18,12 +20,8 @@ export async function loadArt() {
   const response = await fetch(new URL("atlas.json", base));
   if (!response.ok) throw new Error("Atlas HTTP " + response.status);
   const atlas = await response.json();
-  const names = Object.keys(atlas.assets).filter(name => /^(scene|props|fx)\//.test(name)
+  const names = Object.keys(atlas.assets).filter(name => /^(scene|props|fx|beachgoers|vehicles)\//.test(name)
     || /^(actors\/fish_(player_(swim|tug)|shopkeeper_(idle|stamp))|ui\/ui_(hud|font_[79]|prompt_chip(_coral)?|reel_(marker|timer|prompt)|aim_reticle|cast_preview|grab_corners|panel_shop|shop_scrim))$/.test(name));
-  const layers = new Set([1, 2, 3].flatMap(citizenLayers));
-  for (const clip of clips) {
-    for (const layer of layers) names.push(citizenAsset(layer, clip));
-  }
   const images = {};
   await Promise.all(names.map(async name => {
     const image = new Image();
@@ -31,6 +29,31 @@ export async function loadArt() {
     await image.decode();
     images[name] = image;
   }));
+  const riderPose = atlas.assets[rider];
+  const skinColors = riderPose.tint_regions.skin.map(hex => Number.parseInt(hex.slice(1), 16));
+  for (const [suffix, palette] of [["s1", skinColors], ["s2", [0xc88861, 0x965845]],
+    ["s3", [0x925746, 0x693d39]]]) {
+    const name = riderAsset(suffix);
+    atlas.assets[name] = riderPose;
+    if (suffix === "s1") {
+      images[name] = images[rider];
+      continue;
+    }
+    const sheet = document.createElement("canvas");
+    [sheet.width, sheet.height] = riderPose.cell;
+    const brush = sheet.getContext("2d");
+    brush.drawImage(images[rider], 0, 0);
+    const pixels = brush.getImageData(0, 0, sheet.width, sheet.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const index = skinColors.indexOf(pixels.data[i] << 16 | pixels.data[i + 1] << 8 | pixels.data[i + 2]);
+      if (index === -1) continue;
+      pixels.data[i] = palette[index] >> 16;
+      pixels.data[i + 1] = palette[index] >> 8 & 255;
+      pixels.data[i + 2] = palette[index] & 255;
+    }
+    brush.putImageData(pixels, 0, 0);
+    images[name] = sheet;
+  }
   return { atlas, images };
 }
 
