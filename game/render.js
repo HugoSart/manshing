@@ -10,8 +10,15 @@ const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
-const playButton = { id: "play", bounds: [196, 96, 88, 24], caption: "Play" };
+const playButton = { id: "play", bounds: [196, 133, 88, 24], caption: "Play" };
 const okButton = { id: "ok", bounds: [196, 137, 88, 24], caption: "OK" };
+export const menuTitle = "MANSHING";
+export const menuSubtitle = "The Revenge";
+export const menuPremise = [
+  "You're fish and you got tired",
+  "of eating fake food.",
+  "Now it's your time to get revenge!",
+];
 const legend = [
   ["WASD / ↑ ↓ ← →", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
   ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
@@ -216,10 +223,13 @@ export function worldRenderer(canvas, art, scene) {
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
       drawOrigin("ui/ui_panel_menu");
-      centered("MANSHING", 240, 72, 14);
+      sprite("ui/ui_icon_fish", 170, 45);
+      centered(menuTitle, 258, 46, 14);
+      centered(menuSubtitle, 258, 65, 9, amber);
+      menuPremise.forEach((line, i) => centered(line, 240, 89 + 12 * i, 9));
       button(playButton, pointer, focused, held);
       legend.forEach(([input, action], i) => {
-        const y = 128 + 14 * i;
+        const y = 165 + 14 * i;
         const width = Math.max(12, measure(input) + 8);
         panel("ui/ui_keycap", 136, y, width);
         centered(input, 136 + width / 2, y + 2);

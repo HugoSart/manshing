@@ -16,7 +16,11 @@ Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), wi
 ┌────────────────────────── 480 × 270 ──────────────────────────┐
 │          Sky, beach and water form a static backdrop           │
 │       ┌──────────────────────────────────────────────┐       │
-│       │                   MANSHING                   │       │
+│       │         [Fish icon] MANSHING                 │       │
+│       │                     The Revenge              │       │
+│       │      You're fish and you got tired           │       │
+│       │          of eating fake food.                │       │
+│       │   Now it's your time to get revenge!         │       │
 │       │                    [ Play ]                  │       │
 │       │                                              │       │
 │       │ WASD / ↑ ↓ ← →   Swim                       │       │
@@ -28,7 +32,7 @@ Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), wi
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Center a 232 × 144 Ink panel at (124, 63). Stack the title, 88 × 24 Play button, and five single-line legend rows. Align input tokens and actions in two columns. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
+Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside the title and subtitle. Center the three premise lines above the 88 × 24 Play button, followed by five single-line legend rows. Align input tokens and actions in two columns. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
 
 ### Playfield
 
@@ -145,7 +149,7 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Record, sneaker, briefcase icons | 12 × 10, 13 × 9, 14 × 11 in 16 × 16 slots | Native bait silhouettes. Keep the disc and sleeve, sole, and open lid readable. |
 | Balloon shop icon | 12 × 15 in 16 × 16 slot | Compact Coral envelope with gleam and knot. Use the native 18 × 23 balloon for ascent. |
 | HUD plate and cells | 144 × 32 baseline | Balance, divider, and three equipped bait states. |
-| Menu, shop, and win panel frames | 232 × 144, 256 × 140, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
+| Menu, shop, and win panel frames | 272 × 204, 256 × 140, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
 | Play, OK, and purchase buttons | 88 × 24, 88 × 24, 64 × 24 | Rest, hover, focus, press, affordable purchase, and disabled purchase. |
 | Input keycaps and prompt chips | 12 × 12 minimum keycaps, 14 px single-line chips | WASD, arrows, E, Q, Mouse, and Left click. Chip text and accents follow the feedback table. Include a 1 px elbow leader. |
 | Aim marks and cast line | 9 × 9 reticle, 2 × 2 preview dots, 1 px line core | Open valid and slashed invalid reticles, two-tone dotted preview, slack and taut line. |
