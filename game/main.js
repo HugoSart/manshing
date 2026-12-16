@@ -1,7 +1,7 @@
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import { buy, castClick, freshRound, interactCatch, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
-import { menuPremise, menuSubtitle, menuTitle, panelButtons, worldRenderer } from "./render.js";
+import { menuSubtitle, menuTitle, panelButtons, worldRenderer } from "./render.js";
 
 function gameAudio() {
   let context;
@@ -89,7 +89,7 @@ async function start() {
     const single = round.mode === "menu" || round.mode === "win";
     canvas.setAttribute("role", single ? "button" : "img");
     canvas.setAttribute("aria-label", round.mode === "menu" ?
-      `${menuTitle}. ${menuSubtitle}. ${menuPremise.join(" ")} Play. ${controlsLabel}` :
+      `${menuTitle}. ${menuSubtitle}. Play. ${controlsLabel}` :
       round.mode === "win" ? "You escaped! OK" : controlsLabel);
     if (single) canvas.focus({ preventScroll: true });
   }
