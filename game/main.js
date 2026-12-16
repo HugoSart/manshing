@@ -1,11 +1,17 @@
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
-import { buy, castClick, freshRound, interactCatch, stepAscent, stepRound, toggleShop } from "./round.js";
+import { buy, castClick, freshRound, interactCatch, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
 import { panelButtons, worldRenderer } from "./render.js";
 
 function gameAudio() {
   let context;
+  let shopTone;
+  function stopShopText() {
+    shopTone?.disconnect();
+    shopTone = null;
+  }
   return {
+    stopShopText,
     unlock() {
       if (!window.AudioContext) return;
       context ??= new AudioContext();
@@ -14,8 +20,9 @@ function gameAudio() {
     play(event) {
       if (context?.state !== "running") return;
       const now = context.currentTime;
+      const text = event === "shopText";
       const notes = event === "tug" ? [1050] : event === "sale" ? [660, 990, 1320] :
-        event === "critical" ? [523, 659, 784, 1047, 1568] : event === "balloon" ? [540] : [];
+        event === "critical" ? [523, 659, 784, 1047, 1568] : event === "balloon" ? [540] : text ? [420] : [];
       for (const [index, frequency] of notes.entries()) {
         const start = now + index * 0.055;
         const tone = context.createOscillator();
@@ -26,11 +33,15 @@ function gameAudio() {
           tone.frequency.exponentialRampToValueAtTime(1650, start + 0.04);
           tone.frequency.exponentialRampToValueAtTime(830, start + 0.13);
         }
-        gain.gain.setValueAtTime(0.075, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+        gain.gain.setValueAtTime(text ? 0.04 : 0.075, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + (text ? 0.022 : 0.14));
         tone.connect(gain).connect(context.destination);
         tone.start(start);
-        tone.stop(start + 0.15);
+        tone.stop(start + (text ? 0.026 : 0.15));
+        if (text) {
+          stopShopText();
+          shopTone = tone;
+        }
       }
       if (event === "splash") {
         const buffer = context.createBuffer(1, Math.ceil(0.21 * context.sampleRate), context.sampleRate);
@@ -70,6 +81,7 @@ async function start() {
   const controlsLabel = canvas.getAttribute("aria-label");
 
   function modeChanged() {
+    audio.stopShopText();
     pressed.clear();
     pointer = pointerPress = keyPress = null;
     carry = 0;
@@ -180,6 +192,7 @@ async function start() {
       stepRound(round, scene, step, swim, audio.play, restDepth);
       carry -= step;
     }
+    if (round.mode === "shop" && !document.hidden) stepShop(round, elapsed, audio.play);
     if (round.mode === "ascent" && !document.hidden) {
       stepAscent(round, elapsed);
       if (round.mode === "win") modeChanged();

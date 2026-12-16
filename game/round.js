@@ -2,7 +2,14 @@ import { clamp, inside } from "./geometry.js";
 
 export const BAITS = ["Record", "Sneaker", "Briefcase"];
 export const UPGRADE_PRICES = [12, 24];
-export const BALLOON_PRICE = 100;
+export const BALLOON_PRICE = 500;
+export const SHOP_DIALOGUE = [
+  "Hey, do you have some humans to sell?",
+  "Upgrade your bait to catch the rich",
+  "folks, I can pay more for them. Keep",
+  "this between us, ok?",
+];
+const shopMessage = SHOP_DIALOGUE.join(" ");
 export const REEL = 1.25;
 const CRITICAL_REEL = 0.30;
 const TRAVEL = 0.32;
@@ -27,6 +34,7 @@ function newCitizen(round, x, tier, state) {
 export function freshRound(scene, random = Math.random) {
   const round = {
     mode: "play", time: 0, tier: 1, pearls: 0,
+    shopReveal: null,
     fish: { x: 319, y: scene.water + 31, facing: -1 },
     random, nextArrival: ARRIVAL_INTERVAL, arrival: null,
     observedTier: 1, pendingTier: null, absentRolls: 0, citizens: [],
@@ -325,8 +333,20 @@ export function stepRound(round, scene, dt, swim, sound, restDepth) {
 }
 
 export function toggleShop(round, scene) {
-  if (round.mode === "shop") round.mode = "play";
-  else if (round.mode === "play" && inside(round.fish, scene.shopZone)) round.mode = "shop";
+  if (round.mode === "shop") {
+    round.shopReveal = shopMessage.length;
+    round.mode = "play";
+  } else if (round.mode === "play" && inside(round.fish, scene.shopZone)) {
+    round.shopReveal ??= 0;
+    round.mode = "shop";
+  }
+}
+
+export function stepShop(round, elapsed, sound) {
+  if (round.mode !== "shop" || round.shopReveal >= shopMessage.length) return;
+  const before = Math.floor(round.shopReveal);
+  round.shopReveal = Math.min(shopMessage.length, round.shopReveal + elapsed / 0.035);
+  if (shopMessage.slice(before, Math.floor(round.shopReveal)).trim()) sound("shopText");
 }
 
 export function buy(round, item, sound) {

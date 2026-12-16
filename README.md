@@ -1,5 +1,7 @@
 # Manshing
 
+![MANSHING: The Revenge. A fed-up mint-green fish reels in a beachgoer with a vinyl record as bait.](project/art/release/cover.png)
+
 From the repository root, serve the game and its committed art with Python 3.
 
 ```powershell
@@ -20,9 +22,9 @@ Set browser zoom to 100%. Use these viewport sizes to check the same layout and 
 
 1. Check the control legend and focus border on **Play**. Click just outside the button, then activate it by click or focused Enter or Space. Start a stopwatch on activation. The HUD starts at zero pearls with the Record name and icon, and one Tier 1 walker is present. Bars ignore clicks.
 2. Click the exposed sand to cast near a Tier 1 walker. Lead the moving target because the bait rests for two seconds before selecting the nearest compatible walker. On the ping and **Click to reel** prompt, click again within the timer. Once the catch settles, swim within reach, use E to grab it, tow it over the amber floor stripe, and use E to drop it. The bay prompt shows **Sell human for $X**. A normal Tier 1 sale pays 4 on impact. A reel in the first 0.30 gameplay seconds plays the critical chime, shows a brief animated **Critical Catch** popup, and raises the quote and payout to 8.
-3. Q opens the shop only near the counter. Cast from that position and press Q during the tug. Wait more than 1.25 seconds, click the playfield outside the panel, and try to swim and grab. Close with Q. The timer should retain its remaining time, and the cast should only reel on a fresh gameplay click.
-4. For the upgrade route, sell three ordinary Tier 1 catches for 12 pearls and click **Buy** on the Sneaker row. Check that the balance drops by 12, the panel stays open, and the HUD shows the Sneaker name and icon. Target car passengers and sell three ordinary catches at eight pearls each. Buy the Briefcase for 24. Before reaching each threshold, check the full price and disabled **Need N** action. Click just outside each button before clicking inside. Tier 3 shows **Max bait tier** with no upgrade button. A cast paused during a purchase still uses the bait tier it started with.
-5. Sell ordinary Tier 3 catches for 16 pearls each and fill out the rest of the balance with any tier. For the direct-saving route, skip both upgrades and sell 25 ordinary Tier 1 catches for exactly 100 pearls. Buy the Balloon once. Check the 100-pearl deduction, squeak and wobble, underwater bubbles, tail flop above water, fixed camera, and suspended world and input. The victory panel appears after the whole assembly clears the screen, roughly three seconds after purchase.
+3. Q opens the shop only near the counter. On the first opening, check that the shopkeeper's line types out with a sound. Close while the line is typing to check that the sound stops, then reopen to check that the full line appears silently. To check the pause, cast from near the counter and press Q during the tug. Wait more than 1.25 seconds, click the playfield outside the panel, and try to swim and grab. Close with Q. The timer should retain its remaining time, and the cast should only reel on a fresh gameplay click.
+4. For the upgrade route, sell three ordinary Tier 1 catches for 12 pearls and click **Buy** on the Sneaker row. Check that the balance drops by 12, the panel stays open, and the equipped bait shows the Sneaker name and icon. Target car passengers and sell three ordinary catches at eight pearls each. Buy the Briefcase for 24. Before reaching each threshold, check the full price and disabled **Need N** action. Click just outside each button before clicking inside. With the Briefcase equipped, check for **All bait unlocked**. A cast paused during a purchase still uses the bait tier it started with.
+5. Sell ordinary Tier 3 catches for 16 pearls each and fill out the rest of the balance with any tier. For the direct-saving route, skip both upgrades and sell 125 ordinary Tier 1 catches for exactly 500 pearls. Buy the Balloon once. Check the 500-pearl deduction, squeak and wobble, underwater bubbles, tail flop above water, fixed camera, and suspended world and input. The victory panel appears after the whole assembly clears the screen, roughly three seconds after purchase.
 6. Stop the stopwatch at **You escaped!**. Record the route, elapsed time, sales by tier, and missed casts. Check the focus border and click or use Enter or Space on **OK**. The next **Play** starts with zero pearls, a Record, one Tier 1 walker, and fresh inputs, actors, effects, and timers. Repeat the button and focus checks at all three sizes.
 
 ## Timing against the four-to-six-minute target
@@ -61,3 +63,9 @@ git diff --check
 ```
 
 The suite covers viewport mapping, casting and sales, shop pause and exact thresholds, the escape clock and fresh round state, and the arrivals branch's tier guarantee, citizen art identity, and payouts.
+
+## Release artwork
+
+- [Cover](project/art/release/cover.png)
+- [Beachgoer takes the bait](project/art/release/beachgoer-takes-bait.png)
+- [Underwater shop pays out pearls](project/art/release/underwater-pearl-payout.png)
