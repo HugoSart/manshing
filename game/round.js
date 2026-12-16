@@ -1,0 +1,244 @@
+import { clamp, inside } from "./geometry.js";
+
+export const BAITS = ["Record", "Sneaker", "Briefcase"];
+export const REEL = 1.25;
+const TRAVEL = 0.32;
+const RETRACT = 0.22;
+const GRAVITY = 420;
+
+export function freshRound(scene) {
+  return {
+    mode: "play", time: 0, tier: 1, pearls: 0,
+    fish: { x: 319, y: scene.water + 31, facing: -1 },
+    citizens: [{ x: 155, tier: 1, facing: 1, state: "walk", since: 0 }],
+    catches: [], carried: null, cast: null, effects: [], stamp: -Infinity, pull: -Infinity,
+  };
+}
+
+export function nearestCatch({ fish, catches }) {
+  let nearest = null;
+  let best = Infinity;
+  for (const body of catches) {
+    if (body.state !== "settled") continue;
+    const distance = Math.hypot(fish.x - body.x, fish.y - body.y);
+    if (distance <= 29 && distance < best) {
+      nearest = body;
+      best = distance;
+    }
+  }
+  return nearest;
+}
+
+function effect(round, kind, x, y, duration, data = {}) {
+  round.effects.push({ kind, x, y, start: round.time, end: round.time + duration, ...data });
+}
+
+function phase(round, actor, state) {
+  actor.state = state;
+  actor.since = round.time;
+}
+
+export function baitPosition({ cast, time }, mouth) {
+  const age = time - cast.since;
+  if (cast.state === "travel") {
+    const t = clamp(age / TRAVEL, 0, 1);
+    return {
+      x: cast.from.x + (cast.x - cast.from.x) * t,
+      y: cast.from.y + (cast.y - cast.from.y) * t - 36 * Math.sin(Math.PI * t),
+    };
+  }
+  if (cast.state === "retract") {
+    const t = clamp(age / RETRACT, 0, 1);
+    return { x: cast.x + (mouth.x - cast.x) * t, y: cast.y + (mouth.y - cast.y) * t };
+  }
+  return cast;
+}
+
+function fail(round, label) {
+  const cast = round.cast;
+  phase(round, cast.citizen, "slip");
+  effect(round, "failure", cast.x, cast.y, 1, { label });
+  phase(round, cast, "retract");
+}
+
+export function castClick(round, scene, point, mouth) {
+  if (round.mode !== "play" || !point) return;
+  if (round.carried) {
+    round.effects = round.effects.filter(e => e.kind !== "blocked");
+    effect(round, "blocked", 0, 0, 1, { label: "Drop catch to cast" });
+    return;
+  }
+  const cast = round.cast;
+  if (!cast) {
+    if (inside(point, scene.sand)) {
+      round.cast = { x: point.x, y: scene.sandY, from: mouth, tier: round.tier,
+        state: "travel", since: round.time };
+    }
+    return;
+  }
+  if (cast.state !== "tug") return;
+  if (round.time - cast.since >= REEL) return fail(round, "Too late");
+  if (cast.tier < cast.citizen.tier) return fail(round, "Requires Tier " + cast.citizen.tier);
+
+  const { citizen } = cast;
+  round.citizens = round.citizens.filter(walker => walker !== citizen);
+  const y = scene.sandY - 15;
+  const vy = -214;
+  // Target a fixed water entry so all accepted casts land near mid-floor.
+  const airTime = (-vy + Math.sqrt(vy ** 2 + 2 * GRAVITY * (scene.water - y))) / GRAVITY;
+  round.catches.push({
+    tier: citizen.tier, x: citizen.x, y, vy, vx: (303 - citizen.x) / airTime,
+    angle: 0, wet: false, state: "launch", since: round.time,
+  });
+  round.pull = round.time;
+  phase(round, cast, "retract");
+}
+
+function placeTow({ fish, carried }, scene) {
+  carried.y = clamp(fish.y + 4, scene.water + 15, scene.floor - 16);
+  carried.x = clamp(fish.x - fish.facing * 22, scene.edgeAt(carried.y - 10) + 10, scene.width - 11);
+}
+
+export function interactCatch(round, scene) {
+  if (round.mode !== "play") return;
+  const body = round.carried || nearestCatch(round);
+  if (!body) return;
+  round.effects = round.effects.filter(e => e.kind !== "blocked" && e.body !== body);
+  if (round.carried) {
+    round.carried = null;
+    body.vy = 24;
+    phase(round, body, "released");
+    effect(round, "drop", body.x, body.y, 0.5, { label: "Dropped", body });
+  } else {
+    round.carried = body;
+    phase(round, body, "tow");
+    placeTow(round, scene);
+  }
+}
+
+function updateCast(round, dt, sound) {
+  const cast = round.cast;
+  if (!cast) return;
+  const elapsed = round.time - cast.since;
+  switch (cast.state) {
+    case "travel":
+      if (elapsed >= TRAVEL) phase(round, cast, "rest");
+      break;
+    case "rest": {
+      if (elapsed < 2) break;
+      let best = Infinity;
+      // The citizen array preserves arrival order.
+      for (const citizen of round.citizens) {
+        const distance = Math.abs(citizen.x - cast.x);
+        if (citizen.state === "walk" && distance < best) {
+          cast.citizen = citizen;
+          best = distance;
+        }
+      }
+      if (!cast.citizen) phase(round, cast, "retract");
+      else {
+        cast.citizen.facing = cast.x < cast.citizen.x ? -1 : 1;
+        phase(round, cast.citizen, "double_take");
+        phase(round, cast, "approach");
+      }
+      break;
+    }
+    case "approach": {
+      if (elapsed < 0.24) break;
+      const citizen = cast.citizen;
+      if (citizen.state === "double_take") phase(round, citizen, "approach");
+      const gap = cast.x - citizen.facing * 11 - citizen.x;
+      citizen.x += clamp(gap, -90 * dt, 90 * dt);
+      if (Math.abs(gap) <= 90 * dt) {
+        phase(round, citizen, "reach");
+        phase(round, cast, "tug");
+        round.effects = round.effects.filter(e => e.kind !== "failure");
+        sound("tug");
+      }
+      break;
+    }
+    case "tug":
+      if (elapsed >= REEL) fail(round, "Too late");
+      break;
+    case "retract":
+      if (elapsed >= RETRACT) round.cast = null;
+      break;
+  }
+}
+
+function updateCatch(round, scene, body, dt, sound, restDepth) {
+  const { state } = body;
+  if (state === "tow" || state === "settled") return true;
+  const floor = scene.floor - restDepth;
+  if (state === "launch") {
+    const gravity = body.wet ? 145 : GRAVITY;
+    body.x += body.vx * dt;
+    body.y += body.vy * dt + gravity * dt * dt / 2;
+    body.vy += gravity * dt;
+    body.angle += (body.wet ? 4 : 8) * dt;
+    if (!body.wet && body.y >= scene.water) {
+      body.wet = true;
+      body.vx *= 0.28;
+      body.vy *= 0.38;
+      effect(round, "splash", body.x, scene.water, 0.24);
+      sound("splash");
+    }
+    if (body.wet) {
+      body.vx *= Math.exp(-3 * dt);
+      body.vy *= Math.exp(-0.8 * dt);
+    }
+  } else {
+    body.vy += 235 * dt;
+    body.y += body.vy * dt;
+  }
+
+  if (body.vy <= 0 || body.y < floor) return true;
+  body.y = floor;
+  if (state === "released" && scene.inBay(body.x)) {
+    const payout = 2 ** (body.tier + 1);
+    round.pearls += payout;
+    round.stamp = round.time;
+    round.effects = round.effects.filter(e => e.body !== body);
+    effect(round, "sale", body.x, floor, 0.8, { payout });
+    sound("sale");
+    return false;
+  }
+  if (state === "bounce") phase(round, body, "settled");
+  else {
+    phase(round, body, "bounce");
+    body.vy = -36;
+  }
+  return true;
+}
+
+export function stepRound(round, scene, dt, swim, sound, restDepth) {
+  if (round.mode !== "play") return;
+  round.time += dt;
+  const { fish } = round;
+  const magnitude = Math.hypot(swim.x, swim.y) || 1;
+  fish.y = clamp(fish.y + swim.y * 96 * dt / magnitude, scene.water + 13, scene.floor - 11);
+  fish.x = clamp(fish.x + swim.x * 96 * dt / magnitude,
+    scene.edgeAt(fish.y - 10) + 14, scene.width - 14);
+  if (swim.x) fish.facing = Math.sign(swim.x);
+  for (const citizen of round.citizens) {
+    if (citizen.state === "slip" && round.time - citizen.since >= 0.2) phase(round, citizen, "walk");
+    if (citizen.state !== "walk") continue;
+    const [left, , width] = scene.sand;
+    const low = left + 10;
+    const high = left + width - 12;
+    citizen.x += citizen.facing * 19 * dt;
+    if (citizen.x <= low || citizen.x >= high) {
+      citizen.facing *= -1;
+      citizen.x = clamp(citizen.x, low, high);
+    }
+  }
+  if (round.carried) placeTow(round, scene);
+  round.catches = round.catches.filter(body => updateCatch(round, scene, body, dt, sound, restDepth));
+  updateCast(round, dt, sound);
+  round.effects = round.effects.filter(e => e.end > round.time);
+}
+
+export function toggleShop(round, scene) {
+  if (round.mode === "shop") round.mode = "play";
+  else if (round.mode === "play" && inside(round.fish, scene.shopZone)) round.mode = "shop";
+}
