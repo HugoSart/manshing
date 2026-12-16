@@ -27,7 +27,8 @@ jobs:
           from shutil import copyfile
 
           art = Path("project/art/assets")
-          for source in [Path("index.html"), *Path("game").glob("*.js"), art / "atlas.json", *art.rglob("*.png")]:
+          cover = Path("project/art/release/cover.png")
+          for source in [Path("index.html"), *Path("game").glob("*.js"), art / "atlas.json", *art.rglob("*.png"), cover]:
               target = Path("_site") / source
               target.parent.mkdir(parents=True, exist_ok=True)
               copyfile(source, target)
