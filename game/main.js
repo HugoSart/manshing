@@ -1,7 +1,7 @@
-import { pointerAt, sceneGeometry, viewport } from "./geometry.js";
-import { castClick, freshRound, interactCatch, stepRound, toggleShop } from "./round.js";
-import { citizenAsset, fishPose, loadArt } from "./art.js";
-import { worldRenderer } from "./render.js";
+import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
+import { buy, castClick, freshRound, interactCatch, stepAscent, stepRound, toggleShop } from "./round.js";
+import { fishPose, loadArt } from "./art.js";
+import { panelButtons, worldRenderer } from "./render.js";
 
 function gameAudio() {
   let context;
@@ -14,13 +14,18 @@ function gameAudio() {
     play(event) {
       if (context?.state !== "running") return;
       const now = context.currentTime;
-      const notes = event === "tug" ? [1050] : event === "sale" ? [660, 990, 1320] : [];
+      const notes = event === "tug" ? [1050] : event === "sale" ? [660, 990, 1320] :
+        event === "balloon" ? [540] : [];
       for (const [index, frequency] of notes.entries()) {
         const start = now + index * 0.055;
         const tone = context.createOscillator();
         const gain = context.createGain();
         tone.type = "triangle";
         tone.frequency.value = frequency;
+        if (event === "balloon") {
+          tone.frequency.exponentialRampToValueAtTime(1650, start + 0.04);
+          tone.frequency.exponentialRampToValueAtTime(830, start + 0.13);
+        }
         gain.gain.setValueAtTime(0.075, start);
         gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
         tone.connect(gain).connect(context.destination);
@@ -49,32 +54,59 @@ const canvas = document.querySelector("canvas");
 async function start() {
   const art = await loadArt();
   const scene = sceneGeometry(art.atlas);
-  const round = freshRound(scene);
+  let round = { mode: "menu" };
   const render = worldRenderer(canvas, art, scene);
   const audio = gameAudio();
-  const rest = art.atlas.assets[citizenAsset("body", "settle", round.citizens[0].appearance)];
+  const rest = art.atlas.assets["beachgoers/beachgoer_body_b1_s1_settle"];
   const restDepth = rest.sockets[0].ground[1] - rest.pivot[1];
   const pressed = new Set();
   const controls = new Set(["w", "a", "s", "d", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "e", "q"]);
   const key = event => event.key.length === 1 ? event.key.toLowerCase() : event.key;
   let pointer = null;
+  let pointerPress = null;
+  let keyPress = null;
+  let carry = 0;
+  let previous = performance.now();
+  const controlsLabel = canvas.getAttribute("aria-label");
+
+  function modeChanged() {
+    pressed.clear();
+    pointer = pointerPress = keyPress = null;
+    carry = 0;
+    previous = performance.now();
+    const single = round.mode === "menu" || round.mode === "win";
+    canvas.setAttribute("role", single ? "button" : "img");
+    canvas.setAttribute("aria-label", round.mode === "menu" ? "Play. " + controlsLabel :
+      round.mode === "win" ? "You escaped! OK" : controlsLabel);
+    if (single) canvas.focus({ preventScroll: true });
+  }
+
+  function activate(id) {
+    const previousMode = round.mode;
+    if (id === "play") round = freshRound(scene);
+    else if (id === "ok") round = { mode: "menu" };
+    else buy(round, id, audio.play);
+    if (round.mode !== previousMode) modeChanged();
+  }
 
   function resize() {
     const [width, height] = viewport(innerWidth, innerHeight, scene.width, scene.height);
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
-    pointer = null;
+    pointer = pointerPress = null;
   }
   function map(event) {
     return pointerAt(event.clientX, event.clientY, canvas.getBoundingClientRect(),
       scene.width, scene.height);
   }
   resize();
+  modeChanged();
   window.addEventListener("resize", resize);
   window.addEventListener("blur", () => {
     pressed.clear();
-    pointer = null;
+    pointer = pointerPress = keyPress = null;
   });
+  canvas.addEventListener("blur", () => { keyPress = null; });
   canvas.addEventListener("pointermove", event => { pointer = map(event); });
   canvas.addEventListener("pointerleave", () => { pointer = null; });
   canvas.addEventListener("pointerdown", event => {
@@ -82,10 +114,36 @@ async function start() {
     pointer = map(event);
     if (!pointer) return;
     audio.unlock();
-    castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth);
+    if (round.mode === "play") {
+      castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth);
+    } else {
+      const action = panelButtons(round).find(item => !item.disabled && inside(pointer, item.bounds));
+      if (action) pointerPress = { id: action.id, pointerId: event.pointerId };
+    }
+  });
+  window.addEventListener("pointerup", event => {
+    if (event.button !== 0 || pointerPress?.pointerId !== event.pointerId) return;
+    const { id } = pointerPress;
+    pointerPress = null;
+    const point = map(event);
+    if (panelButtons(round).some(item => item.id === id && !item.disabled && inside(point, item.bounds))) {
+      activate(id);
+    }
+  });
+  window.addEventListener("pointercancel", event => {
+    if (pointerPress?.pointerId === event.pointerId) pointerPress = null;
   });
   window.addEventListener("keydown", event => {
     const name = key(event);
+    if ((name === "Enter" || name === " ") && document.activeElement === canvas &&
+      (round.mode === "menu" || round.mode === "win")) {
+      event.preventDefault();
+      if (!event.repeat && !keyPress) {
+        audio.unlock();
+        keyPress = { name, id: panelButtons(round)[0].id };
+      }
+      return;
+    }
     if (!controls.has(name)) return;
     event.preventDefault();
     if (event.repeat || pressed.has(name)) return;
@@ -93,18 +151,23 @@ async function start() {
     if (name === "q") {
       const previousMode = round.mode;
       toggleShop(round, scene);
-      if (round.mode !== previousMode) pressed.clear();
+      if (round.mode !== previousMode) modeChanged();
     } else if (round.mode === "play") {
       if (name === "e") interactCatch(round, scene);
       else pressed.add(name);
     }
   });
-  window.addEventListener("keyup", event => pressed.delete(key(event)));
+  window.addEventListener("keyup", event => {
+    const name = key(event);
+    pressed.delete(name);
+    if (keyPress?.name !== name) return;
+    const { id } = keyPress;
+    keyPress = null;
+    activate(id);
+  });
   const direction = (letter, arrow) => Number(pressed.has(letter) || pressed.has(arrow));
 
   const step = 1 / 120;
-  let carry = 0;
-  let previous = performance.now();
   function frame(now) {
     const elapsed = Math.min(0.06, Math.max(0, (now - previous) / 1000));
     previous = now;
@@ -117,10 +180,13 @@ async function start() {
       stepRound(round, scene, step, swim, audio.play, restDepth);
       carry -= step;
     }
-    render(round, pointer);
+    if (round.mode === "ascent" && !document.hidden) {
+      stepAscent(round, elapsed);
+      if (round.mode === "win") modeChanged();
+    }
+    render(round, pointer, document.activeElement === canvas, keyPress?.id ?? pointerPress?.id);
     requestAnimationFrame(frame);
   }
-  render(round, pointer);
   requestAnimationFrame(frame);
 }
 

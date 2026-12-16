@@ -1,6 +1,8 @@
 import { clamp, inside } from "./geometry.js";
 
 export const BAITS = ["Record", "Sneaker", "Briefcase"];
+export const UPGRADE_PRICES = [12, 24];
+export const BALLOON_PRICE = 100;
 export const REEL = 1.25;
 const TRAVEL = 0.32;
 const RETRACT = 0.22;
@@ -313,4 +315,26 @@ export function stepRound(round, scene, dt, swim, sound, restDepth) {
 export function toggleShop(round, scene) {
   if (round.mode === "shop") round.mode = "play";
   else if (round.mode === "play" && inside(round.fish, scene.shopZone)) round.mode = "shop";
+}
+
+export function buy(round, item, sound) {
+  if (round.mode !== "shop") return;
+  const price = item === "upgrade" ? UPGRADE_PRICES[round.tier - 1] : BALLOON_PRICE;
+  if (price === undefined || round.pearls < price) return;
+  round.pearls -= price;
+  if (item === "upgrade") {
+    round.tier++;
+    return;
+  }
+  round.mode = "ascent";
+  round.ascent = 0;
+  round.cast = null;
+  round.effects = [];
+  round.pull = -Infinity;
+  sound("balloon");
+}
+
+export function stepAscent(round, elapsed) {
+  round.ascent = Math.min(3, round.ascent + elapsed);
+  if (round.ascent === 3) round.mode = "win";
 }
