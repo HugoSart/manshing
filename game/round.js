@@ -8,12 +8,13 @@ const CRITICAL_REEL = 0.30;
 const TRAVEL = 0.32;
 const RETRACT = 0.22;
 const GRAVITY = 420;
-const ARRIVAL_INTERVAL = 3;
+const ARRIVAL_INTERVAL = 6;
 const BEACH_TIME = 18;
 const LAND_LIMIT = 6;
-const EPSILON = 1e-9;
+export const EPSILON = 1e-9;
 
-export const vehicleApproach = tier => tier === 3 ? 0.5 : 0.45;
+export const vehicleApproach = tier => tier === 3 ? 0.75 : 0.675;
+export const vehicleDeparture = tier => tier === 3 ? 0.5 : 0.45;
 export const STEP_OUT = 0.3;
 
 function newCitizen(round, x, tier, state) {
@@ -250,7 +251,7 @@ function updateCitizens(round, scene, dt) {
     if (arrival.citizen.state === "arriving" && age >= approach + STEP_OUT) {
       phase(round, arrival.citizen, "walk");
     }
-    if (age >= approach * 2 + STEP_OUT) round.arrival = null;
+    if (age >= approach + STEP_OUT + vehicleDeparture(arrival.citizen.tier)) round.arrival = null;
   }
   round.citizens = round.citizens.filter(citizen => {
     if (citizen.state === "departing") {
