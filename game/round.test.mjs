@@ -289,19 +289,22 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
 test("arrival weights use all three tiers at their exact boundaries", () => {
   for (const [roll, tier] of [[0, 1], [0.549, 1], [0.55, 2], [0.849, 2], [0.85, 3], [0.999, 3]]) {
     const { round, advance } = fixture(() => roll);
-    advance(3 - 1 / 120);
+    advance(6 - 1 / 120);
     assert.equal(round.citizens.length, 1);
     advance(1 / 120);
     const passenger = round.citizens[1];
     assert.equal(passenger.tier, tier);
     assert.equal(passenger.state, "arriving");
-    const approach = tier === 3 ? 0.5 : 0.45;
+    const approach = tier === 3 ? 0.75 : 0.675;
+    const departure = tier === 3 ? 0.5 : 0.45;
     advance(approach + 0.3 - 1 / 120);
     assert.equal(passenger.state, "arriving");
     advance(1 / 120);
     assert.equal(passenger.state, "walk");
     assert.equal(passenger.x, scene.entrance[0]);
-    advance(approach);
+    advance(departure - 1 / 120);
+    assert.equal(round.arrival.citizen, passenger);
+    advance(1 / 120);
     assert.equal(round.arrival, null);
   }
 });
@@ -311,23 +314,23 @@ test("upgrade guarantees survive pause and cap, and later arrivals stay weighted
   const { round, advance } = fixture(() => { draws++; return 0; });
   const opening = round.citizens[0];
   round.citizens.push(...["arriving", "walk", "double_take", "reach", "departing"].map(state =>
-    ({ ...opening, x: state === "departing" ? 240 : opening.x, state })));
+    ({ ...opening, x: state === "departing" ? scene.entrance[0] + 42 * 7 : opening.x, state })));
   round.mode = "shop";
   round.tier = 3;
   advance(9);
   assert.equal(round.time, 0);
   assert.equal(draws, 1);
   round.mode = "play";
-  advance(3);
+  advance(6);
   assert.equal(round.citizens.length, 6);
   assert.equal(draws, 1);
   assert.equal(round.absentRolls, 0);
-  advance(3);
+  advance(6);
   assert.equal(round.citizens.at(-1).tier, 3);
   assert.equal(draws, 2);
   // Leave room for another roll, with the newly equipped tier now available.
   round.citizens.shift();
-  advance(3);
+  advance(6);
   assert.equal(round.citizens.at(-1).tier, 1);
   assert.equal(draws, 4);
 });
@@ -336,20 +339,60 @@ test("three eligible weighted rolls without an equipped-tier walker force the fo
   let draws = 0;
   const { round, advance } = fixture(() => { draws++; return 0.6; });
   round.citizens.length = 0;
-  advance(9);
+  advance(18);
   assert.deepEqual(round.citizens.map(c => c.tier), [2, 2, 2]);
   assert.equal(draws, 7);
-  advance(3);
+  advance(6);
   assert.equal(round.citizens.at(-1).tier, 1);
   assert.equal(draws, 8);
-  advance(3);
+  advance(6);
   assert.equal(round.citizens.at(-1).tier, 2);
+});
+
+test("shop pauses vehicle and passenger progress and keeps the next six-second tick", () => {
+  let draws = 0;
+  const { round, advance } = fixture(() => { draws++; return 0.9; });
+  advance(6.25);
+  const arrival = round.arrival;
+  const passenger = arrival.citizen;
+  const pause = () => {
+    const time = round.time;
+    const pose = { ...passenger };
+    Object.assign(round.fish, { x: 424, y: 214 });
+    toggleShop(round, scene);
+    assert.equal(round.mode, "shop");
+    advance(12);
+    toggleShop(round, scene);
+    assert.equal(round.mode, "play");
+    assert.equal(round.time, time);
+    assert.equal(round.arrival, arrival);
+    assert.deepEqual(passenger, pose);
+    assert.equal(draws, 3);
+  };
+  pause();
+  advance(0.65);
+  assert.equal(passenger.state, "arriving");
+  pause();
+  advance(0.15 - 1 / 120);
+  assert.equal(passenger.state, "arriving");
+  advance(1 / 120);
+  assert.equal(passenger.state, "walk");
+  assert.equal(passenger.x, scene.entrance[0]);
+
+  advance(12 - 7.05 - 1 / 120);
+  assert.equal(round.arrival, null);
+  assert.equal(round.citizens.length, 2);
+  assert.equal(draws, 3);
+  advance(1 / 120);
+  assert.equal(round.citizens.length, 3);
+  assert.equal(round.arrival.citizen, round.citizens[2]);
+  assert.equal(draws, 5);
 });
 
 test("arrivals cannot take bait and beach time pauses during approach and tug", () => {
   const { round, advance, click, until } = fixture(() => 0.9);
   const opening = round.citizens[0];
-  advance(0.8);
+  advance(3.8);
   opening.state = "departing";
   click({ x: 75, y: 91 });
   until(() => round.cast.state === "retract");
