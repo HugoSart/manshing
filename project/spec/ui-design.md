@@ -57,19 +57,19 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 │                                      [          │ Tier 1    ] │
 │             ┌──────────────────────────────────┐             │
 │             │ Shop                  Q · Close  │             │
-│             │ Equipped · Record / Tier 1      │             │
-│             │                                  │             │
-│             │ [icon] Sneaker · Tier 2  [Buy]   │             │
+│             │ Shopkeeper dialogue              │             │
+│             │ [icon] Equipped · Record         │             │
+│             │ [icon] Sneaker            [Buy]  │             │
 │             │        pearl 12                  │             │
 │             │                                  │             │
-│             │ [icon] Balloon        [Need 88]  │             │
-│             │        pearl 100                 │             │
+│             │ [icon] Balloon       [Need 488]  │             │
+│             │        pearl 500                 │             │
 │             └──────────────────────────────────┘             │
 │                                             |==bay==|  shop  │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an even Ink scrim to the scene behind the opaque panel and draw the HUD above the scrim. Give the header, equipped tier, and two item rows fixed slots. Keep the bay and shop recognizable at the right and lower edges. Constrain purchase clicks to the corresponding button bounds.
+Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an even Ink scrim to the scene behind the opaque panel and draw the HUD above the scrim. Give the header, dialogue, equipped bait, and two item rows fixed slots. Keep the bay and shop recognizable at the right and lower edges. Constrain purchase clicks to the corresponding button bounds.
 
 ### Balloon ascent and win
 
@@ -85,7 +85,7 @@ Ascent                                Win, after the sprite clears
 └───────────────────────────────┘     └───────────────────────────────┘
 ```
 
-Close the shop on purchase, deduct 100 pearls, attach the balloon, and clear interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates the fresh round with zero pearls, the record, one Tier 1 walker, and fresh timers, actors, and effects.
+Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates the fresh round with zero pearls, the record, one Tier 1 walker, and fresh timers, actors, and effects.
 
 ## Contextual feedback
 
@@ -115,14 +115,16 @@ Pause world cue clocks with the playfield. Hide contextual labels and target mar
 
 Q opens the panel inside the counter's interaction zone. The fish holds position while the panel is open, so Q closes it from the same zone. Pause movement, catches, arrivals, active casts, and gameplay timers. Route pointer clicks exclusively to the panel. Consume each opening, closing, or purchase action once and require a fresh click for any subsequent cast or reel.
 
-Each item row contains a 16 × 16 icon, an item name and tier where applicable, the pearl icon with the full price, and a 64 × 24 action button. Show the equipped bait in the panel header and HUD. Keep the balloon in its own fixed row throughout the round.
+On the first shop opening each round, reveal the shopkeeper's dialogue letter by letter with a short text sound. Closing the panel stops the reveal and sound. Every later opening displays the full line immediately.
+
+Each item row contains a 16 × 16 icon, an item name, the pearl icon with the full price, and a 64 × 24 action button. Show the equipped bait by name and icon in the panel. Keep the balloon in its own fixed row throughout the round.
 
 | State | Item and price | Button and result |
 | --- | --- | --- |
-| Tier 1 equipped | Sneaker · Tier 2, 12 pearls | Below 12, disabled `Need N` shows the shortfall. At 12 or more, `Buy` deducts 12 and immediately equips Tier 2. |
-| Tier 2 equipped | Briefcase · Tier 3, 24 pearls | Below 24, disabled `Need N`. At 24 or more, `Buy` deducts 24 and immediately equips Tier 3. |
-| Tier 3 equipped | Show `Max bait tier` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Briefcase / Tier 3` in the header. |
-| Balloon always available to view | Balloon, 100 pearls | Below 100, disabled `Need N`. At 100 or more, `Buy` deducts 100, closes the panel, and starts ascent. |
+| Record equipped | Sneaker, 12 pearls | Below 12, disabled `Need N` shows the shortfall. At 12 or more, `Buy` deducts 12 and immediately equips the Sneaker. |
+| Sneaker equipped | Briefcase, 24 pearls | Below 24, disabled `Need N`. At 24 or more, `Buy` deducts 24 and immediately equips the Briefcase. |
+| Briefcase equipped | Show `All bait unlocked` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Briefcase` in the panel. |
+| Balloon always available to view | Balloon, 500 pearls | Below 500, disabled `Need N`. At 500 or more, `Buy` deducts 500, closes the panel, and starts ascent. |
 
 Refresh equipped tier, balance, and both rows on the purchase frame. Keep the panel open after a bait upgrade. A paused live cast keeps the bait and tier it launched with, including its reel eligibility. The new bait appears on the next cast.
 
