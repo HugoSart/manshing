@@ -19,7 +19,7 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 - Far left above water: a short road and parking area. Motorcycles and cars stop there. Helicopters arrive above it, lower briefly, and drop off a passenger at the same entrance.
 - Upper left: a walkable stretch of beach between the parking area and the shoreline. Only the sand accepts casts.
 - Right and lower half: one connected swimming area with a continuous, reachable ocean floor. Keep the catch landing area near the middle and the shop at the bottom right. The shop has an open drop bay with a visibly marked floor.
-- The bottom-left HUD shows the pearl balance and icons for the Manshing Line and equipped bait. The active objective sits immediately above it during play. Both stay hidden until the second reward is confirmed. The live balance remains visible alongside the centered purchase panel. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
+- The bottom-left HUD shows the pearl balance and icons for the Manshing Line and equipped bait. The active objective sits immediately below it during play. Both stay hidden until the second reward is confirmed. The live balance remains visible alongside the centered purchase panel. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
 
 | Input | Action |
 | --- | --- |
