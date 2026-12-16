@@ -8,7 +8,7 @@ Manshing is a single-player, 2D pixel-art browser game played on a fixed side-vi
 
 ## Round flow
 
-The fish starts with the Hamburguer equipped and casting locked. A floating yellow exclamation mark guides the player to the underwater shop. Press Q near the counter to meet the shopkeeper, advance through six entries with Enter, and confirm the Manshing Line reward with a separate Enter press. Confirmation unlocks casting and starts the **Go to the clouds** objective with the task **Buy the Balloon**.
+The fish starts with casting locked. A floating yellow exclamation mark guides the player to the underwater shop. Press Q near the counter to meet the shopkeeper and advance through six entries with Enter. The final entry leads to the centered Manshing Line reveal. A fresh Enter opens the centered Hamburguer reveal from the start of its animation. Another fresh Enter equips the starter bait, unlocks casting, removes the shop marker, and activates the HUD and **Go to the clouds** objective with the task **Buy the Balloon**.
 
 Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. After the introduction, Q opens the purchase panel directly. The player can buy the next bait upgrade for better payouts or save for the 500-pearl balloon.
 
@@ -19,7 +19,7 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 - Far left above water: a short road and parking area. Motorcycles and cars stop there. Helicopters arrive above it, lower briefly, and drop off a passenger at the same entrance.
 - Upper left: a walkable stretch of beach between the parking area and the shoreline. Only the sand accepts casts.
 - Right and lower half: one connected swimming area with a continuous, reachable ocean floor. Keep the catch landing area near the middle and the shop at the bottom right. The shop has an open drop bay with a visibly marked floor.
-- Top right has the pearl balance, equipped bait, and confirmed Manshing Line icon. The active objective appears below the HUD on the right during play. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
+- The bottom-left HUD shows the pearl balance and icons for the Manshing Line and equipped bait. The active objective sits immediately above it during play. Both stay hidden until the second reward is confirmed. The live balance remains visible alongside the centered purchase panel. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
 
 | Input | Action |
 | --- | --- |
@@ -28,11 +28,11 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 | Left click | Cast at a valid target when idle. Click again during the tug prompt to reel in. |
 | E | Grab the nearest settled catch in reach or drop the one you are carrying. Show the relevant prompt. |
 | Q | At the counter, open or close the introduction or purchase panel. Closing the introduction preserves the current entry and reveal progress. |
-| Enter | Finish typing the current entry or advance a completed entry. Confirm the item reveal with a separate press. |
+| Enter | Finish typing the current entry or advance a completed entry. Confirm each item reveal with a fresh press. Held Enter, Q, and clicks leave the reward sequence in place. |
 
 ## Cast and catch
 
-1. After confirming the Manshing Line reward, the fish casts one reusable bait on a line to the mouse target. Allow only one active line. While the fish carries a human, casting is unavailable.
+1. After confirming both starter rewards, a fresh click casts one reusable bait on a line to the mouse target. Allow only one active line. While the fish carries a human, casting is unavailable.
 2. After the bait has rested for **2 seconds**, pick the closest walker whose tier is at most the launch bait's tier, using horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If no compatible walker is available, retract the bait quietly and return to idle.
 3. The chosen beachgoer walks to the bait, reaches for it, and opens a **1.25-second** reel window. Show a bobbing exclamation mark, a shrinking timer, a taut line, and the prompt **Click to reel**. The player can continue to swim during the cast. Early clicks leave the cast active.
 4. A fresh click in the window succeeds. A reel within the first **0.30 gameplay seconds** is a critical catch, with a brief animated **Critical Catch** popup, a celebratory chime, and double the normal sale payout. An expired window shows **Too late**, returns the human to wandering, and retracts the bait.
@@ -57,7 +57,7 @@ Use pearls as the single spendable currency.
 | 2 | Middle-class beachgoer, car, beachwear and oversized designer sunglasses | Expensive athletic sneaker with an original design | 8 pearls (2×) | 30% |
 | 3 | Rich beachgoer, helicopter, beachwear with a large watch and flashy accessories | Brolex Watch with a gold bracelet and round dark dial | 16 pearls (4×) | 15% |
 
-- Start the round with zero pearls and the Hamburguer equipped. Spawn one Tier 1 walker at the beginning so the first cast has a target.
+- Start the round with zero pearls and use Hamburguer as the bait for the first unlocked cast. Spawn one Tier 1 walker at the beginning so the first cast has a target.
 - Roll one arrival every **6 gameplay seconds** while below a cap of **6** active land citizens. Arriving, wandering, approaching, tugging, and departing citizens count against the cap. Free a slot when a citizen is launched or leaves via the entrance. Vehicles are brief arrival animations. Give wanderers about **18 seconds** after stepping onto the sand, then let them head back to the entrance and leave. Suspend that countdown during bait approach and tug. Vary body shapes, faces, and skin tones across tiers so the vehicles and accessories carry the visual joke.
 - Once a new bait is equipped, schedule its tier as the next arrival if that tier has no available walker. Afterward, if the equipped tier is absent for three eligible spawn rolls, make the next eligible spawn that tier. Keep the remaining arrivals weighted and mixed so aiming close to the intended target matters.
 - At the counter, offer the Sneaker for **75 pearls**, then the Brolex Watch for **150 pearls**. Upgrade purchases require the previous tier, deduct pearls once, and immediately equip the new bait for the next cast. Any live cast retains the tier it was launched with. Keep the upgrade button disabled with its price visible if the player is short. While the panel is open, pause the playfield and route clicks to the panel. Resume on close.
@@ -65,7 +65,7 @@ Use pearls as the single spendable currency.
 
 ## Ending and restart
 
-Buying the balloon deducts 500 pearls, clears the objective, and closes the panel. The fish immediately equips it, drifts upward through the waterline, and floats through the sky until the whole sprite leaves the screen. Use about **3 seconds** of ascent, with a rising bubble trail below water and a floppy tail above it. Lock play inputs and pause catches and arrivals during the sequence. Show a win screen with **OK** after the fish disappears. OK returns to the main menu. Play starts a fresh round with the Hamburguer, zero pearls, locked casting, the shop marker, and a clean set of actors, timers, and effects.
+Buying the balloon deducts 500 pearls, clears the objective, and closes the panel. The fish immediately equips it, drifts upward through the waterline, and floats through the sky until the whole sprite leaves the screen. Use about **3 seconds** of ascent, with a rising bubble trail below water and a floppy tail above it. Lock play inputs and pause catches and arrivals during the sequence. Show a win screen with **OK** after the fish disappears. OK returns to the main menu. Play starts a fresh round with zero pearls, locked casting, the shop marker, both starter rewards pending, a hidden HUD, and a clean set of actors, timers, and effects.
 
 ## Visual design and animation
 

@@ -7,7 +7,7 @@ The UI design spec should use this guide's canvas, type sizes, palette roles, an
 ## Canvas and pixel scale
 
 - Use a fixed **480 × 270 logical pixel canvas (16:9)** with the whole scene visible. One source pixel equals one logical canvas pixel. The scene, actors, effects, and in-game UI share that grid.
-- Fit the largest whole-number scale in the available display pixels and center the scene with bars as needed. At 2× the scene is 960 × 540. Use nearest-neighbor sampling and disable smoothing. Below native size, fit the entire image with nearest-neighbor sampling and preserve the aspect ratio. Use the visible canvas bounds to map mouse coordinates back to the logical grid.
+- Fit the largest whole-number scale in the available display pixels and center the scene with bars as needed. At 2× the scene is 960 × 540. Use nearest-neighbor sampling for integer display scales and inside the logical canvas. Below native size, preserve the aspect ratio and let the browser filter the displayed canvas so thin font strokes survive downscaling. Use the visible canvas bounds to map mouse coordinates back to the logical grid.
 - Keep world positions and motion continuous as needed, then snap sprite anchors and UI edges to whole logical pixels for drawing. Sample rotating sprites with nearest-neighbor filtering around a stable pivot, especially during the catch tumble.
 - Sizes below describe visible bounds at rest, including outlines. Swinging fins, limbs, rotor states, and impact poses may extend beyond those bounds.
 
@@ -45,7 +45,7 @@ The UI design spec should use this guide's canvas, type sizes, palette roles, an
 - Use a 1 px outline on small gameplay silhouettes and 2 px only in short clusters that clarify overlaps. Use Ink on sand and against lit shop surfaces. In deep water, carry the outer contour with the actor's light body color or a 1 px lit edge where Ink merges into the background. Baits, catches, and tethered props keep their identifying colors underwater.
 - Light from the upper left. Use a base and a clustered shadow per material, with a third highlight for focal features such as eyes, glass, and metal. Keep sprite edges hard. Use the swatches as role anchors and add local ramps for skin, clothing, and props. Keep face and hand highlights readable across the full range of skin tones.
 - Build depth with large, low-contrast shapes and sparse pixel clusters. Keep the cast strip, aim corridor, mid-floor landing area, and drop approach clear of high-contrast clutter. Reserve the brightest small clusters for interactables and effects. Place seabed decoration behind catch silhouettes and clear of the floor edge.
-- Set HUD, prompts, and shop chrome on opaque Ink. Use Foam for labels, Pearl lilac for currency, Amber with a visible border for focus, and UI muted for disabled prices. Use a pixel font with a minimum 7 px glyph height and 10 px line height. Keep the pearl and bait icons distinct and show the equipped bait name beside its icon. Pair feedback colors with shapes or short text so validity, timing, and affordability stay readable in grayscale.
+- Set HUD, prompts, and shop chrome on opaque Ink. Use Foam for labels, Pearl lilac for currency, Amber with a visible border for focus, and UI muted for disabled prices. Use a pixel font with a minimum 7 px glyph height and 10 px line height. Keep the pearl, line, and bait icons distinct in the HUD. Show the equipped bait name beside its icon in the purchase panel. Pair feedback colors with shapes or short text so validity, timing, and affordability stay readable in grayscale.
 
 ## Fixed-screen composition
 
@@ -75,7 +75,7 @@ The diagram marks placement in logical pixels, with the origin at the top left. 
 - **D. Swim route.** Connect the surface casting position to the floor and shop with open teal. The beach cutaway slopes down toward the left end of the continuous ocean floor near x 205, y 238. Keep foreground scenery out of the fish and tow path.
 - **E. Landing and recovery.** Reserve roughly x 225–344 at y 238 for catches. A subdued floor lip and contact shadow ground the body. Keep the area above clear for the fall, bounce, and grab prompt. Use the face and accessory highlights to locate a settled catch against the teal.
 - **F. Shop.** Place the storefront in roughly x 350–469, y 182–238, with an open, roof-free drop approach over x 358–405. Mark that floor span with a continuous Amber stripe and solid end caps aligned to the sale floor. Put the counter and amber window to the right of the bay. Add the pearl sign and timber framing to give the storefront a nautical profile while leaving clear teal behind a carried catch above the bay.
-- **G. HUD.** Keep the top-right area from about x 328, y 12 clear of scene detail for pearl balance and equipped bait. Anchor short contextual prompts near their actor or target with enough offset to preserve the face, bait, and bay markings.
+- **G. HUD.** Reserve the bottom-left area for the pearl balance, line and bait icons, and the objective above them. Anchor short contextual prompts near their actor or target with enough offset to preserve the face, bait, and bay markings.
 
 ## Character silhouettes and motion
 

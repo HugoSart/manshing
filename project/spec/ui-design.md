@@ -4,9 +4,9 @@
 
 ## Canvas and layout
 
-Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally using nearest-neighbor sampling. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
+Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally and use browser filtering for the final downscale to preserve thin glyph strokes. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
 
-Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), with a 144 × 32 opaque plate. Give the balance and bait separate cells with a 1 px divider. The balance reads as a pearl icon and a right-aligned count. The other cell shows the equipped bait silhouette and name, followed by the Manshing Line icon after confirmation. The HUD remains visible during dialogue, the reward, purchases, and ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
+Keep screen panels inside an 8 px safe margin. Anchor the 24 px high opaque HUD at (8, 238). Separate the pearl icon and right-aligned balance from the Manshing Line and equipped bait icons with a 1 px divider. During play, place the 200 × 28 objective plate at (8, 206), 4 px above the HUD. Both appear after the Hamburguer confirmation. The HUD remains visible above the shop scrim and during ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
 
 ## Annotated wireframes
 
@@ -36,27 +36,28 @@ Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside 
 
 ```text
 ┌───────────────────────────────────────────────────────────────┐
-│ SKY                                   [ pearl 0 │ Hamburguer ] │
-│                                       [         │           ] │
+│ SKY                                                           │
+│                                                               │
 │ road       walker   [ !  Click to reel ]                     │
 │___P________sand_____[ timer track      ]__                    │
 │                           *bait          \==== waterline ==== │
 │                               ···line······· ><> fish        │
 │                                            [ E · Drop ]      │
 │                                  [ E · Grab ]*     [Q·Shop]* │
-│                                 catch            bay counter │
-│                           ________o___________|=====|_[shop]_│
+│[ Objective: Go to the clouds ]    catch          bay counter │
+│[ Buy the Balloon             ] ______o________|=====|_[shop]_│
+│[ pearl 0 │ line bait ]                                        │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-The bait prompt sits beside the reach pose above the sand. Fish prompts travel with the player. The grab prompt sits beside the highlighted catch on the middle seafloor and the shop prompt sits by the counter, clear of the marked floor. The starred labels and carrying cue illustrate alternate states. Apply the eligibility and priority rules below when composing an actual frame. Use the HUD's reserved sky corner and keep the road, cast strip, waterline, and swim space in view at 1×.
+The bait prompt sits beside the reach pose above the sand. Fish prompts travel with the player. The grab prompt sits beside the highlighted catch on the middle seafloor and the shop prompt sits by the counter, clear of the marked floor. The starred labels and carrying cue illustrate alternate states. Apply the eligibility and priority rules below when composing an actual frame. Keep the road, cast strip, waterline, and swim space in view at 1×.
 
 ### Shop open
 
 ```text
 ┌───────────────────────────────────────────────────────────────┐
-│ Frozen scene                         [ pearl 12 │ Hamburguer ] │
-│                                      [          │           ] │
+│ Frozen scene                                                  │
+│                                                               │
 │             ┌──────────────────────────────────┐             │
 │             │ Shop                  Q · Close  │             │
 │             │                                  │             │
@@ -67,7 +68,7 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 │             │ [icon] Balloon       [Need 488]  │             │
 │             │        pearl 500                 │             │
 │             └──────────────────────────────────┘             │
-│                                             |==bay==|  shop  │
+│[ pearl 12 │ line bait ]                     |==bay==|  shop   │
 └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -78,16 +79,17 @@ Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an e
 ```text
 Ascent                                Win, after the sprite clears
 ┌───────────────────────────────┐     ┌───────────────────────────────┐
-│ ↑ balloon      [ pearl │bait] │     │          quiet scene          │
+│ ↑ balloon                    │     │          quiet scene          │
 │ |                             │     │                               │
 │ fish   ↑                      │     │       ┌───────────────┐       │
 │~~~~~~~~~~~~~~~ waterline ~~~~~│     │       │  You escaped! │       │
 │    °                          │     │       │     [ OK ]    │       │
 │      ° bubbles                │     │       └───────────────┘       │
+│ [ pearl │ line bait ]         │     │                                │
 └───────────────────────────────┘     └───────────────────────────────┘
 ```
 
-Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates the fresh round with zero pearls, the Hamburguer, one Tier 1 walker, and fresh timers, actors, and effects.
+Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear the objective, interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates a fresh round with zero pearls, one Tier 1 walker, both rewards pending, casting locked, the counter marker visible, and the HUD and objective hidden.
 
 ## Contextual feedback
 
@@ -119,7 +121,7 @@ Q opens the introduction or purchase panel inside the counter's interaction zone
 
 While the introduction is pending, bob a yellow exclamation mark above the counter during play and hide all aim marks. The dialogue uses the shop frame and scrim, with each of the six entries wrapped to the full text area and `Enter · Continue` at the bottom. Reveal each entry letter by letter with the existing short text sound. Q stops the sound and closes the conversation. Reopening resumes the same entry and reveal progress. A fresh Enter finishes the current entry or, once it is complete, advances to the next.
 
-Advancing past the sixth entry opens a centered item reveal with the animated Manshing Line and an Enter prompt. A separate Enter press confirms the reward and returns to play. At confirmation, remove the shop marker, add the line icon to the right end of the HUD, and display `Objective: Go to the clouds` and `Buy the Balloon` in a plate below the HUD during play. Reserve that plate when placing contextual prompts. Later Q interactions open the purchase panel directly. Buying the balloon clears the objective, and starting a new round restores the introduction and casting lock.
+Advancing past the sixth entry opens the centered Manshing Line reveal. A fresh Enter opens a separate centered Hamburguer reveal using the existing bait sprite and starts its animation from zero. Use the same frame and `Enter · Continue` prompt for both reveals. Held Enter, Q, and clicks leave either reward in place. Hide the gameplay HUD and objective at startup, throughout dialogue, and through both reveals. A second fresh Enter returns to play, removes the shop marker, unlocks casting, and shows the HUD and objective with the copy `Objective: Go to the clouds` and `Buy the Balloon`. Reserve the visible HUD and objective plates when placing contextual prompts. Later Q interactions open the purchase panel directly.
 
 Each item row contains a 16 × 16 icon, an item name, the pearl icon with the full price, and a 64 × 24 action button. Show the equipped bait by name and icon in the panel. Keep the balloon in its own fixed row throughout the round.
 
@@ -136,7 +138,7 @@ Refresh equipped tier, balance, and both rows on the purchase frame. Keep the pa
 
 ## Visual system
 
-- Use a crisp pixel font with at least 7 px visible glyph height on 10 px lines for prompts, prices, controls, and row labels. Use 9 px glyphs on 12 px lines for panel headings and 14 px glyphs on 18 px lines for the title. Use tabular lining digits, right-align the HUD count, and reserve space for at least three digits. The balance cell expands left into adjacent reserved sky for longer values, leaving the bait cell fixed.
+- Use a crisp pixel font with at least 7 px visible glyph height on 10 px lines for prompts, prices, controls, and row labels. Use the 9 px font for the HUD balance and panel headings, and 14 px glyphs on 18 px lines for the title. Use tabular lining digits, right-align the HUD count, and reserve space for at least three digits. The HUD grows right for longer balances.
 - Use 4 px spacing increments, 8 px panel padding, 4 px icon-to-label gaps, and 1 px borders and dividers. Use opaque Ink (`#142131`) for text backplates with Foam (`#F5F8EB`) text. Use Pearl lilac (`#E0CBFF`) for currency and UI muted (`#AABAC6`) for disabled price and action text. Use Amber (`#FFD17A`) on the timer fill and eligible purchase or focus borders. Use Coral (`#F77F70`) on blocked or missed accents. Use Deep teal (`#103944`) for the bars.
 - Draw rectangular pixel buttons with 1 px step-cut corners and full rectangular hit regions. Rest uses a pale edge around Ink. Enabled purchase uses an Amber edge and `Buy`. Hover adds an inner corner highlight. Focus adds an Amber outer border and four protruding corner pixels. Pressed shifts the label down 1 px and changes the top highlight to an inset edge. Disabled uses a dashed muted border and explicit `Need N` text. Disabled buttons have no hover, pressed, or focus response. Play and OK support click and Enter or Space while focused. Shop purchases use the pointer.
 - Render key tokens in 12 × 12 minimum outlined keycaps with a shared baseline. Use compact labels for Mouse and Left click in the legend. Pair each token with a verb. The reticle's slash, target corners, fixed timer track, shortfall text, and tier text convey state in grayscale.
@@ -150,7 +152,7 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Pearl icon | 7 × 7 in 16 × 16 slot | Lilac with Foam gleam. Shared by balance, price, and payout. |
 | Hamburguer, Sneaker, Brolex Watch icons | 15 × 11, 13 × 9, 13 × 15 in 16 × 16 slots | Native bait silhouettes. Keep the bun and patty, sole, and watch face and bracelet readable. |
 | Balloon shop icon | 12 × 15 in 16 × 16 slot | Compact Coral envelope with gleam and knot. Use the native 18 × 23 balloon for ascent. |
-| HUD plate and cells | 144 × 32 baseline | Balance, divider, and three equipped bait states. |
+| HUD plate and cells | Variable width × 24 | Balance, divider, line icon, and three equipped bait states. |
 | Menu, shop, and win panel frames | 272 × 204, 256 × 140, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
 | Play, OK, and purchase buttons | 88 × 24, 88 × 24, 64 × 24 | Rest, hover, focus, press, affordable purchase, and disabled purchase. |
 | Input keycaps and prompt chips | 12 × 12 minimum keycaps, 14 px single-line chips | WASD, arrows, E, Q, Mouse, and Left click. Chip text and accents follow the feedback table. Include a 1 px elbow leader. |
@@ -160,4 +162,4 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Sale payout and bubble pop | 16 × 16 pearl slot beside one 10 px text line, pop within catch bounds | +4, +8, +16. Pop on impact and register stamp, then raise the payout 12 px. |
 | Balloon ascent feedback | 18 × 23 world balloon, 1 px tether, 2–4 px bubbles | Wobble at equip, underwater bubble trail, above-water tail flop, then reveal OK after exit. |
 
-Review the shop marker, longest dialogue entry and Enter prompt, centered reward, objective, and line icon at 900 × 500, 960 × 540, and 400 × 240. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after both upgrade thresholds and the balloon threshold. Confirm the reel timer resumes from the same point after closing the shop.
+Review the shop marker, longest dialogue entry and Enter prompt, both centered rewards, bottom-left objective and HUD, and live balance beside the shop at 900 × 500, 960 × 540, and 400 × 240. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after both upgrade thresholds and the balloon threshold. Confirm the reel timer resumes from the same point after closing the shop.

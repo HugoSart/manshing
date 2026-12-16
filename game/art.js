@@ -97,14 +97,14 @@ export function drawing(canvas, { atlas: { assets }, images }) {
     ctx.fillRect(Math.round(x), Math.round(y), w, h);
   };
 
-  function sprite(name, x, y, frame = 0, facing = 1, angle = 0, anchor) {
+  function sprite(name, x, y, frame = 0, facing = 1, angle = 0, anchor, scale = 1) {
     const asset = assets[name];
     const [w, h] = asset.cell;
     const [px, py] = anchor || asset.pivot;
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     ctx.rotate(angle);
-    ctx.scale(facing, 1);
+    ctx.scale(facing * scale, scale);
     ctx.drawImage(images[name], frame * w, 0, w, h, -px, -py, w, h);
     ctx.restore();
   }
