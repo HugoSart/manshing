@@ -1,0 +1,57 @@
+name: Test and deploy to GitHub Pages
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Run runtime tests
+        run: node --test --test-isolation=none game/round.test.mjs
+      - name: Package the static game
+        if: github.event_name == 'push'
+        shell: python
+        run: |
+          from pathlib import Path
+          from shutil import copyfile
+
+          art = Path("project/art/assets")
+          for source in [Path("index.html"), *Path("game").glob("*.js"), art / "atlas.json", *art.rglob("*.png")]:
+              target = Path("_site") / source
+              target.parent.mkdir(parents=True, exist_ok=True)
+              copyfile(source, target)
+      - name: Upload Pages artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify the published URL
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: curl --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 15 --output /dev/null "$PAGE_URL"
