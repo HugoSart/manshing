@@ -1,0 +1,155 @@
+# Manshing UI design and style
+
+[Game rules](manshing.md) govern actions, prices, and timing. [Art style](art-style.md) governs the pixel grid, palette, and scene composition. Dimensions below are in logical pixels, measured from the top left.
+
+## Canvas and layout
+
+Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally using nearest-neighbor sampling. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
+
+Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), with a 144 × 32 opaque plate. Give the balance and bait separate cells with a 1 px divider. The balance reads as a pearl icon and a right-aligned count. The other cell shows the bait silhouette, its name, and an explicit `Tier 1`, `Tier 2`, or `Tier 3` label. The HUD remains visible during the shop and ascent. It reflects the equipped tier immediately after purchase and the balance on the same frame as a sale or purchase.
+
+## Annotated wireframes
+
+### Main menu
+
+```text
+┌────────────────────────── 480 × 270 ──────────────────────────┐
+│          Sky, beach and water form a static backdrop           │
+│       ┌──────────────────────────────────────────────┐       │
+│       │                   MANSHING                   │       │
+│       │                    [ Play ]                  │       │
+│       │                                              │       │
+│       │ WASD / ↑ ↓ ← →   Swim                       │       │
+│       │ Mouse            Aim at sand                 │       │
+│       │ Left click       Cast / reel                 │       │
+│       │ E                Grab / drop                 │       │
+│       │ Q                Shop (near counter)         │       │
+│       └──────────────────────────────────────────────┘       │
+└───────────────────────────────────────────────────────────────┘
+```
+
+Center a 232 × 144 Ink panel at (124, 63). Stack the title, 88 × 24 Play button, and five single-line legend rows. Align input tokens and actions in two columns. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
+
+### Playfield
+
+```text
+┌───────────────────────────────────────────────────────────────┐
+│ SKY                                   [ pearl 0 │ Record    ] │
+│                                       [         │ Tier 1    ] │
+│ road       walker   [ !  Click to reel ]                     │
+│___P________sand_____[ timer track      ]__                    │
+│                           *bait          \==== waterline ==== │
+│                               ···line······· ><> fish        │
+│                                            [ E · Drop ]      │
+│                                  [ E · Grab ]*     [Q·Shop]* │
+│                                 catch            bay counter │
+│                           ________o___________|=====|_[shop]_│
+└───────────────────────────────────────────────────────────────┘
+```
+
+The bait prompt sits beside the reach pose above the sand. Fish prompts travel with the player. The grab prompt sits beside the highlighted catch on the middle seafloor and the shop prompt sits by the counter, clear of the marked floor. The starred labels and carrying cue illustrate alternate states. Apply the eligibility and priority rules below when composing an actual frame. Use the HUD's reserved sky corner and keep the road, cast strip, waterline, and swim space in view at 1×.
+
+### Shop open
+
+```text
+┌───────────────────────────────────────────────────────────────┐
+│ Frozen scene                         [ pearl 12 │ Record    ] │
+│                                      [          │ Tier 1    ] │
+│             ┌──────────────────────────────────┐             │
+│             │ Shop                  Q · Close  │             │
+│             │ Equipped · Record / Tier 1      │             │
+│             │                                  │             │
+│             │ [icon] Sneaker · Tier 2  [Buy]   │             │
+│             │        pearl 12                  │             │
+│             │                                  │             │
+│             │ [icon] Balloon        [Need 88]  │             │
+│             │        pearl 100                 │             │
+│             └──────────────────────────────────┘             │
+│                                             |==bay==|  shop  │
+└───────────────────────────────────────────────────────────────┘
+```
+
+Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an even Ink scrim to the scene behind the opaque panel and draw the HUD above the scrim. Give the header, equipped tier, and two item rows fixed slots. Keep the bay and shop recognizable at the right and lower edges. Constrain purchase clicks to the corresponding button bounds.
+
+### Balloon ascent and win
+
+```text
+Ascent                                Win, after the sprite clears
+┌───────────────────────────────┐     ┌───────────────────────────────┐
+│ ↑ balloon      [ pearl │bait] │     │          quiet scene          │
+│ |                             │     │                               │
+│ fish   ↑                      │     │       ┌───────────────┐       │
+│~~~~~~~~~~~~~~~ waterline ~~~~~│     │       │  You escaped! │       │
+│    °                          │     │       │     [ OK ]    │       │
+│      ° bubbles                │     │       └───────────────┘       │
+└───────────────────────────────┘     └───────────────────────────────┘
+```
+
+Close the shop on purchase, deduct 100 pearls, attach the balloon, and clear interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates the fresh round with zero pearls, the record, one Tier 1 walker, and fresh timers, actors, and effects.
+
+## Contextual feedback
+
+Anchor prompts to the actual sprite bounds or shop fixture. Place each label with a 4 px gap, trying above, the side with most room, the opposite side, then below. Snap the label onto the grid and keep it inside the safe margin. Reserve the HUD, faces, reaching hands, bait, fish and tow silhouettes, floor markings, and timer as exclusion bounds. Recheck overlap after fitting to the safe margin. When the close positions fail, use the nearest clear position with a short elbow leader ending just outside the target. Keep the label on its chosen side while that placement fits, so nearby movement does not make it flip each frame.
+
+Place the reel cue first, then timed results or payout, then action prompts. Suppress lower-priority labels when they would overlap a reserved target or higher-priority label. A grab target retains its corner markers if its label is suppressed. Use only one E label at a time, and use the bay-specific drop wording when the carried catch is over the marked bay.
+
+| State or trigger | Cue and placement | Dismissal or transition |
+| --- | --- | --- |
+| Valid aim while idle and empty-handed | Open 9 × 9 reticle at the cursor on castable sand. Ink edge and Foam center marks. | Leave valid ground or start a cast, carry, shop, or ascent. |
+| Invalid aim while idle and empty-handed | Slashed 9 × 9 reticle over non-sand inside the playfield. Coral accent with an Ink edge and Foam slash. | Return to sand, leave the canvas, or leave idle aim. |
+| Cast preview on valid sand | Short dotted segment approaching the reticle from the fish side, with light and dark pixels. Leave a gap around the reticle and the nearest face or hand. | Hide with the valid reticle. |
+| Active cast | Draw a 1 px line core from mouth to bait with contrast against the local scene. Keep it slack during travel, the 2-second rest, and the chosen walker's approach. Keep the bait silhouette visible. Early clicks leave this state active. | Straighten the line on tug. Retract on no candidate, failure, or successful reel. Restore aim when idle and eligible. |
+| Tug opens the 1.25-second reel window | Bob an outlined Amber exclamation mark beside the bait and reaching hand. Put `Click to reel` and a 48 × 4 timer there on one Ink plate. Start full on the tug ping. Shrink fill from right to left in proportion to remaining gameplay time while the track stays visible. | A fresh click resolves the attempt, or the empty timer resolves to Too late. Remove the mark, timer, and prompt on resolution. |
+| Reel window expires | Coral-edged `Too late` chip by the last bait location. | Hold for 1.0 gameplay second or until superseded by a new reel cue. |
+| In-window click with insufficient bait tier | Coral-edged `Requires Tier 2` or `Requires Tier 3` chip by the last bait position. The live cast's launch tier governs the check. | Hold for 1.0 gameplay second or until superseded by a new reel cue. |
+| Carrying a catch | Use the fish-side `E · Drop` chip and hide aim marks. An attempted cast adds `Drop catch to cast` at the fish for 1.0 gameplay second. Carrying and the blocked click preserve the tow. | Clear the blocked message on release or timeout. |
+| Empty-handed, settled catches in reach | Place four open corner markers 2 px outside the nearest eligible catch silhouette and show `E · Grab` there. Follow changes in the nearest eligible catch. | Remove on grab, loss of eligibility or reach, or the start of carrying. Falling catches have no marker or grab prompt. |
+| Carrying over the bay | Change the E chip to `E · Drop in bay`. Keep the marked floor and end caps visible. | Restore `E · Drop` when leaving the bay, or clear on release. |
+| E releases a carried catch | Brief `Dropped` chip beside the release point for 0.5 gameplay second. Show the body falling and settling, with the normal grab cue returning when eligible. | Clear on timeout, re-grab, or sale of that catch. |
+| Catch impacts the marked sale floor | On the register stamp and bubble pop, float a pearl and `+4`, `+8`, or `+16` above impact, beside the bay. Update the balance once on the same beat. | Rise 12 px over 0.8 gameplay seconds, then disappear. A release elsewhere has no payout. |
+| Fish enters the counter interaction zone | Show `Q · Shop` beside the counter. | Hide when out of range, in the shop, or during ascent. |
+
+Pause world cue clocks with the playfield. Hide contextual labels and target marks behind the shop and restore eligible cues on close with the same remaining gameplay time. When ascent starts, clear them for the remainder of the round.
+
+## Shop interaction and states
+
+Q opens the panel inside the counter's interaction zone. The fish holds position while the panel is open, so Q closes it from the same zone. Pause movement, catches, arrivals, active casts, and gameplay timers. Route pointer clicks exclusively to the panel. Consume each opening, closing, or purchase action once and require a fresh click for any subsequent cast or reel.
+
+Each item row contains a 16 × 16 icon, an item name and tier where applicable, the pearl icon with the full price, and a 64 × 24 action button. Show the equipped bait in the panel header and HUD. Keep the balloon in its own fixed row throughout the round.
+
+| State | Item and price | Button and result |
+| --- | --- | --- |
+| Tier 1 equipped | Sneaker · Tier 2, 12 pearls | Below 12, disabled `Need N` shows the shortfall. At 12 or more, `Buy` deducts 12 and immediately equips Tier 2. |
+| Tier 2 equipped | Briefcase · Tier 3, 24 pearls | Below 24, disabled `Need N`. At 24 or more, `Buy` deducts 24 and immediately equips Tier 3. |
+| Tier 3 equipped | Show `Max bait tier` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Briefcase / Tier 3` in the header. |
+| Balloon always available to view | Balloon, 100 pearls | Below 100, disabled `Need N`. At 100 or more, `Buy` deducts 100, closes the panel, and starts ascent. |
+
+Refresh equipped tier, balance, and both rows on the purchase frame. Keep the panel open after a bait upgrade. A paused live cast keeps the bait and tier it launched with, including its reel eligibility. The new bait appears on the next cast.
+
+## Visual system
+
+- Use a crisp pixel font with at least 7 px visible glyph height on 10 px lines for prompts, prices, controls, and row labels. Use 9 px glyphs on 12 px lines for panel headings and 14 px glyphs on 18 px lines for the title. Use tabular lining digits, right-align the HUD count, and reserve space for at least three digits. The balance cell expands left into adjacent reserved sky for longer values, leaving the bait cell fixed.
+- Use 4 px spacing increments, 8 px panel padding, 4 px icon-to-label gaps, and 1 px borders and dividers. Use opaque Ink (`#142131`) for text backplates with Foam (`#F5F8EB`) text. Use Pearl lilac (`#E0CBFF`) for currency and UI muted (`#AABAC6`) for disabled price and action text. Use Amber (`#FFD17A`) on the timer fill and eligible purchase or focus borders. Use Coral (`#F77F70`) on blocked or missed accents. Use Deep teal (`#103944`) for the bars.
+- Draw rectangular pixel buttons with 1 px step-cut corners and full rectangular hit regions. Rest uses a pale edge around Ink. Enabled purchase uses an Amber edge and `Buy`. Hover adds an inner corner highlight. Focus adds an Amber outer border and four protruding corner pixels. Pressed shifts the label down 1 px and changes the top highlight to an inset edge. Disabled uses a dashed muted border and explicit `Need N` text. Disabled buttons have no hover, pressed, or focus response. Play and OK support click and Enter or Space while focused. Shop purchases use the pointer.
+- Render key tokens in 12 × 12 minimum outlined keycaps with a shared baseline. Use compact labels for Mouse and Left click in the legend. Pair each token with a verb. The reticle's slash, target corners, fixed timer track, shortfall text, and tier text convey state in grayscale.
+
+## UI art and motion inventory
+
+Sizes include visible borders. Build plates and tracks with integer-pixel edges so text can set their width. Reuse the native game sprites where indicated.
+
+| Asset name | Size | Required variants or motion |
+| --- | --- | --- |
+| Pearl icon | 7 × 7 in 16 × 16 slot | Lilac with Foam gleam. Shared by balance, price, and payout. |
+| Record, sneaker, briefcase icons | 12 × 10, 13 × 9, 14 × 11 in 16 × 16 slots | Native bait silhouettes. Keep the disc and sleeve, sole, and open lid readable. |
+| Balloon shop icon | 12 × 15 in 16 × 16 slot | Compact Coral envelope with gleam and knot. Use the native 18 × 23 balloon for ascent. |
+| HUD plate and cells | 144 × 32 baseline | Balance, divider, and three equipped bait states. |
+| Menu, shop, and win panel frames | 232 × 144, 256 × 140, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
+| Play, OK, and purchase buttons | 88 × 24, 88 × 24, 64 × 24 | Rest, hover, focus, press, affordable purchase, and disabled purchase. |
+| Input keycaps and prompt chips | 12 × 12 minimum keycaps, 14 px single-line chips | WASD, arrows, E, Q, Mouse, and Left click. Chip text and accents follow the feedback table. Include a 1 px elbow leader. |
+| Aim marks and cast line | 9 × 9 reticle, 2 × 2 preview dots, 1 px line core | Open valid and slashed invalid reticles, two-tone dotted preview, slack and taut line. |
+| Reel marker and timer | 7 × 11 mark, 48 × 4 track, 24 px prompt plate height | Bob the mark by 2 px on a 0.4-second loop. Shrink the fill leftward in whole pixels over 1.25 seconds. |
+| Grab corners and sale-floor marker | Four 4 × 4 corners, 48 px floor stripe span | Corners follow the nearest eligible body. Use a 2 px Amber stripe with solid end caps for the bay. |
+| Sale payout and bubble pop | 16 × 16 pearl slot beside one 10 px text line, pop within catch bounds | +4, +8, +16. Pop on impact and register stamp, then raise the payout 12 px. |
+| Balloon ascent feedback | 18 × 23 world balloon, 1 px tether, 2–4 px bubbles | Wobble at equip, underwater bubble trail, above-water tail flop, then reveal OK after exit. |
+
+Review the scene at 1×, 2×, and in one below-native fit. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after both upgrade thresholds and the balloon threshold. Confirm the reel timer resumes from the same point after closing the shop.
