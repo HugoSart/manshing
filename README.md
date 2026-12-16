@@ -27,6 +27,14 @@ Set browser zoom to 100%. Use these viewport sizes to check the same layout and 
 
 ## Timing against the four-to-six-minute target
 
+### First-round browser play using visible cues
+
+A fresh 1× round in Edge took **1:50** from clicking **Play** to the first screenshot showing **You escaped!**, **2:10 below** the four-minute lower bound. The run used the normal HTTP page and random arrivals. Browser automation chose casts from visible walkers, reeled on the rendered tug cue, and used the visible grab and drop prompts and pearl balance to sell catches and shop. It read screenshots and sent mouse and keyboard input, with no game-state inspection or added pacing delays. The wall-clock time includes shopping and ascent.
+
+The route bought the Sneaker for 12, the Briefcase for 24, and the Balloon for 100. It sold five Tier 1, seven Tier 2, and four Tier 3 catches, with no missed casts. This is a single visual-only browser run.
+
+### Seeded simulation
+
 The seeded simulation on the combined shop and PR #8 arrivals code earned pearls through casts, swimming and sales at runtime speeds, with a 0.38-second reel reaction and brief action pauses. The times below include shop pauses and the ascent.
 
 | Simulation route | Play to victory | Sales and misses | Design target |
@@ -34,7 +42,9 @@ The seeded simulation on the combined shop and PR #8 arrivals code earned pearls
 | Buy both upgrades, then the balloon | 2:30 | Five sales of each tier, no missed casts | 1:30 below the lower bound |
 | Keep the Record and save directly | 4:39 | 25 Tier 1 sales, nine missed casts | Within target |
 
-The real-time browser trials opened the normal HTTP entry point in Edge. Each started a fresh round with the game's normal random arrivals. The script sent mouse and keyboard events, observed the game state to time reactions, and earned every pearl through catch sales. The elapsed wall time runs from Play activation to the victory panel, including the shop and roughly 3.05 seconds of ascent. These are scripted browser measurements. First-time human timing remains unmeasured.
+### Instrumented browser benchmarks
+
+These Edge trials started a fresh round through the normal HTTP entry point with the game's normal random arrivals. The script sent mouse and keyboard events, observed internal game state to time reactions, and earned every pearl through catch sales. The elapsed wall time runs from Play activation to the victory panel, including the shop and roughly 3.05 seconds of ascent.
 
 | Browser route | Play to victory | Sales and misses | Design target |
 | --- | --- | --- | --- |
