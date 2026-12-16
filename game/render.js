@@ -1,6 +1,6 @@
 import { clamp, inside } from "./geometry.js";
 import {
-  BAITS, BALLOON_PRICE, EPSILON, REEL, SHOP_DIALOGUE, STEP_OUT, UPGRADE_PRICES, baitPosition, catchPayout,
+  BAITS, EPSILON, REEL, SHOP_DIALOGUE, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
   nearestCatch, vehicleApproach, vehicleDeparture,
 } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
@@ -38,13 +38,15 @@ export function panelButtons(round) {
   if (round.mode === "menu") return [playButton];
   if (round.mode === "win") return [okButton];
   if (round.mode !== "shop") return [];
-  const purchase = (id, y, price) => ({
-    id, bounds: [292, y, 64, 24], price, disabled: round.pearls < price,
-    caption: round.pearls < price ? "Need " + (price - round.pearls) : "Buy",
+  return SHOP_ITEMS.map((item, index) => {
+    const owned = round.ownedItems.has(item.id);
+    const shortfall = item.price - round.pearls;
+    return {
+      ...item, owned, bounds: [292, item.tier ? 89 + index * 28 : 185, 64, 24],
+      disabled: owned || shortfall > 0,
+      caption: owned ? "Bought" : shortfall > 0 ? "Need " + shortfall : "Buy",
+    };
   });
-  const balloon = purchase("balloon", 176, BALLOON_PRICE);
-  return round.tier === 3 ? [balloon] :
-    [purchase("upgrade", 150, UPGRADE_PRICES[round.tier - 1]), balloon];
 }
 
 export function worldRenderer(canvas, art, scene) {
@@ -425,22 +427,36 @@ export function worldRenderer(canvas, art, scene) {
       centered("Enter · Continue", 240, 159, 9, amber);
     } else if (round.mode === "shop") {
       drawOrigin("ui/ui_shop_scrim");
-      drawOrigin("ui/ui_panel_shop");
-      text("Shop", 124, 73, foam, 9);
-      text("Q · Close", 302, 75);
-      rect(124, 128, 232, 1, "#617789");
-      sprite(baitAsset(round.tier), 133, 110);
-      text("Equipped · " + BAITS[round.tier - 1], 148, 104);
-      if (round.tier === 3) text("All bait unlocked", 148, 158);
+      drawOrigin("ui/ui_panel_catalog");
+      text("Shop", 124, 57, foam, 9);
+      text("Q · Close", 302, 59);
+      rect(124, 69, 232, 1, "#617789");
+      text("Baits", 124, 77, amber, 9);
+      text("Transport", 124, 173, amber, 9);
       for (const action of panelButtons(round)) {
-        const upgrade = action.id === "upgrade";
-        const y = action.bounds[1];
-        sprite(upgrade ? baitAsset(round.tier + 1) : "ui/ui_icon_balloon", 133, y + 13);
-        text(upgrade ? BAITS[round.tier] : "Balloon", 148, y + 2);
-        sprite("props/item_pearl", 152, y + 16);
-        text(String(action.price), 160, y + 13, action.disabled ? muted : pearl);
-        button(action, pointer, focused, held);
+        const [x, y] = action.bounds;
+        const icon = action.tier ? baitAsset(action.tier) : "ui/ui_icon_balloon";
+        const [w, h] = assets[icon].cell;
+        sprite(icon, 132, y + 12, 0, 1, 0, [Math.floor(w / 2), Math.floor(h / 2)]);
+        text(action.name, 144, y + 8);
+        if (action.price) {
+          sprite("props/item_pearl", 256, y + 12);
+          text(String(action.price), 284 - measure(String(action.price)), y + 8,
+            action.disabled && !action.owned ? muted : pearl);
+        }
+        if (action.owned) {
+          const check = "#80DCBD";
+          line({ x: x + 4, y: y + 12 }, { x: x + 7, y: y + 15 }, check);
+          line({ x: x + 7, y: y + 15 }, { x: x + 13, y: y + 9 }, check);
+          text(action.caption, x + 20, y + 8);
+        } else {
+          button(action, pointer, focused, held);
+        }
       }
+      rect(124, 217, 232, 1, "#617789");
+      sprite("props/item_pearl", 132, 229);
+      text("Balance", 144, 224, foam, 9);
+      text(String(round.pearls), 204, 222, pearl, 14);
     } else if (round.mode === "win") {
       drawOrigin("ui/ui_panel_win");
       centered("You escaped!", 240, 113, 9);

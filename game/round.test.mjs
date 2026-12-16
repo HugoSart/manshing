@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { pointerAt, sceneGeometry, viewport } from "./geometry.js";
+import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import {
   REEL, SHOP_DIALOGUE, advanceShop, buy, castClick, catchPayout, freshRound, interactCatch, nearestCatch, stepAscent,
   stepRound, stepShop, toggleShop,
@@ -43,6 +43,21 @@ test("integer fit, fractional fit, edge coordinates and inert bars", () => {
     assert.equal(map(left - 0.1, top), null);
     assert.equal(map(left + w, top), null);
     assert.equal(map(left, top + h), null);
+    const { round } = fixture();
+    Object.assign(round.fish, { x: 424, y: 214 });
+    toggleShop(round, scene);
+    round.pearls = 500;
+    const actions = panelButtons(round);
+    const hit = (x, y) => {
+      const point = map(left + x * w / 480, top + y * h / 270);
+      return actions.find(action => !action.disabled && inside(point, action.bounds))?.id;
+    };
+    for (const { id, disabled, bounds: [x, y, bw, bh] } of actions) {
+      assert.equal(hit(x + bw / 2, y + bh / 2), disabled ? undefined : id);
+      assert.equal(hit(x - 0.5, y + bh / 2), undefined);
+      assert.equal(hit(x + bw + 0.5, y + bh / 2), undefined);
+      assert.equal(hit(x + bw / 2, y + bh + 0.5), undefined);
+    }
   }
 });
 
@@ -63,39 +78,74 @@ test("fresh round, normalized diagonal swimming and water bounds", () => {
   assert.equal(freshRound(scene).time, 0);
 });
 
-test("shop shortfalls, exact prices and an upgraded paused cast", () => {
+test("fixed catalog, exact thresholds, and one-time purchases in either bait order", () => {
+  const tiers = [["sneaker", 75, 2], ["brolex_watch", 150, 3]];
+  for (const order of [tiers, [...tiers].reverse()]) {
+    const { round, events } = fixture();
+    const buyItem = id => buy(round, id, event => events.push(event));
+    round.pearls = 500;
+    toggleShop(round, scene);
+    buyItem("sneaker");
+    assert.equal(round.mode, "play");
+    assert.equal(round.pearls, 500);
+    Object.assign(round.fish, { x: 424, y: 214 });
+    toggleShop(round, scene);
+    const layout = () => panelButtons(round).map(({ id, bounds }) => [id, bounds]);
+    const initialLayout = layout();
+    assert.deepEqual(initialLayout.map(([id]) => id), ["hamburguer", "sneaker", "brolex_watch", "balloon"]);
+    const offer = id => panelButtons(round).find(action => action.id === id);
+    assert.deepEqual([...round.ownedItems], ["hamburguer"]);
+    assert.equal(offer("hamburguer").caption, "Bought");
+    assert.equal(offer("hamburguer").disabled, true);
+    for (const invalid of ["hamburguer", "upgrade", "constructor", "unknown", ["balloon"], undefined]) {
+      buyItem(invalid);
+      assert.equal(round.pearls, 500);
+      assert.equal(round.mode, "shop");
+      assert.deepEqual([...round.ownedItems], ["hamburguer"]);
+    }
+    let activeTier = 1;
+    for (const [id, price, tier] of order) {
+      round.pearls = 0;
+      assert.equal(offer(id).price, price);
+      assert.equal(offer(id).caption, "Need " + price);
+      round.pearls = price - 1;
+      assert.equal(offer(id).caption, "Need 1");
+      assert.equal(offer(id).disabled, true);
+      buyItem(id);
+      assert.equal(round.pearls, price - 1);
+      assert.equal(round.tier, activeTier);
+      round.pearls++;
+      assert.equal(offer(id).caption, "Buy");
+      assert.equal(offer(id).disabled, false);
+      buyItem(id);
+      activeTier = Math.max(activeTier, tier);
+      assert.equal(round.pearls, 0);
+      assert.equal(round.tier, activeTier);
+      assert.equal(round.mode, "shop");
+      assert.equal(offer(id).caption, "Bought");
+      assert.equal(offer(id).disabled, true);
+      assert.deepEqual(layout(), initialLayout);
+      round.pearls = 500;
+      buyItem(id);
+      assert.equal(round.pearls, 500);
+      assert.equal(round.tier, activeTier);
+    }
+    assert.deepEqual([...round.ownedItems], ["hamburguer", ...order.map(([id]) => id)]);
+    assert.deepEqual(events, []);
+  }
+});
+
+test("direct watch purchase preserves a paused tug and its launch bait", () => {
   const { round, events, advance, click, until } = fixture();
-  const buyItem = item => buy(round, item, event => events.push(event));
-  round.pearls = 75;
-  toggleShop(round, scene);
-  buyItem("upgrade");
-  assert.equal(round.mode, "play");
-  assert.equal(round.pearls, 75);
   click();
   until(() => round.cast.state === "tug");
   const cast = round.cast;
   const time = round.time;
   Object.assign(round.fish, { x: 424, y: 214 });
   toggleShop(round, scene);
-  for (const [price, tier] of [[75, 2], [150, 3]]) {
-    round.pearls = price - 1;
-    const shortfall = panelButtons(round)[0];
-    assert.equal(shortfall.price, price);
-    assert.equal(shortfall.caption, "Need 1");
-    assert.equal(shortfall.disabled, true);
-    buyItem("upgrade");
-    assert.equal(round.pearls, price - 1);
-    assert.equal(round.tier, tier - 1);
-    round.pearls++;
-    assert.equal(panelButtons(round)[0].caption, "Buy");
-    assert.equal(panelButtons(round)[0].disabled, false);
-    buyItem("upgrade");
-    buyItem("upgrade");
-    assert.equal(round.pearls, 0);
-    assert.equal(round.tier, tier);
-    assert.equal(round.mode, "shop");
-  }
-  assert.deepEqual(panelButtons(round).map(b => b.id), ["balloon"]);
+  round.pearls = 150;
+  buy(round, "brolex_watch", event => events.push(event));
+  assert.equal(round.tier, 3);
   advance(2, { x: 1, y: 1 });
   click();
   assert.equal(round.time, time);
@@ -176,7 +226,7 @@ test("shop introduction locks casting until the one-time reward is confirmed", (
   assert.equal(round.cast.state, "travel");
   toggleShop(round, scene);
   assert.equal(round.mode, "shop");
-  assert.equal(panelButtons(round).length, 2);
+  assert.equal(panelButtons(round).length, 4);
   const soundCount = events.length;
   reveal();
   advanceShop(round);
@@ -184,25 +234,34 @@ test("shop introduction locks casting until the one-time reward is confirmed", (
   assert.equal(events.length, soundCount);
 });
 
-test("balloon is independent of bait tier and freezes the round until the escape finishes", () => {
-  for (const tier of [1, 2, 3]) {
+test("balloon works with any bait, freezes play, and resets ownership on a fresh round", () => {
+  for (const baits of [[], [["sneaker", 75]], [["brolex_watch", 150], ["sneaker", 75]]]) {
     const { round, events, advance, click } = fixture();
     const buyBalloon = () => buy(round, "balloon", event => events.push(event));
     click();
     Object.assign(round.fish, { x: 424, y: 214 });
     toggleShop(round, scene);
-    round.tier = tier;
+    for (const [id, price] of baits) {
+      round.pearls = price;
+      buy(round, id, event => events.push(event));
+    }
+    assert.equal(panelButtons(round).at(-1).caption, "Need 500");
     round.pearls = 499;
     const balloon = panelButtons(round).at(-1);
     assert.equal(balloon.price, 500);
     assert.equal(balloon.caption, "Need 1");
     assert.equal(balloon.disabled, true);
     buyBalloon();
+    assert.equal(round.mode, "shop");
+    assert.equal(round.ownedItems.has("balloon"), false);
     assert.equal(round.pearls, 499);
     round.pearls++;
     assert.equal(panelButtons(round).at(-1).disabled, false);
     buyBalloon();
     buyBalloon();
+    assert.equal(round.mode, "ascent");
+    assert.equal(round.ascent, 0);
+    assert.ok(round.ownedItems.has("balloon"));
     assert.equal(round.pearls, 0);
     assert.equal(round.cast, null);
     assert.deepEqual(round.effects, []);
@@ -218,6 +277,7 @@ test("balloon is independent of bait tier and freezes the round until the escape
     assert.equal(round.mode, "win");
     const fresh = freshRound(scene);
     assert.deepEqual([fresh.time, fresh.tier, fresh.pearls], [0, 1, 0]);
+    assert.deepEqual([...fresh.ownedItems], ["hamburguer"]);
     assert.equal(fresh.hasLine, false);
     castClick(fresh, scene, aim, mouth, () => {});
     Object.assign(fresh.fish, { x: 424, y: 214 });
@@ -264,9 +324,9 @@ test("closest compatible walker wins, ties favor arrival order, and upgrades pre
   advance(1);
   Object.assign(round.fish, { x: 424, y: 214 });
   toggleShop(round, scene);
-  round.pearls = 76;
-  buy(round, "upgrade", event => events.push(event));
-  assert.equal(round.tier, 2);
+  round.pearls = 151;
+  buy(round, "brolex_watch", event => events.push(event));
+  assert.equal(round.tier, 3);
   assert.equal(round.pearls, 1);
   advance(3);
   toggleShop(round, scene);
@@ -286,7 +346,7 @@ test("closest compatible walker wins, ties favor arrival order, and upgrades pre
   assert.equal(round.pearls, 1);
   until(() => round.cast === null);
   click();
-  assert.equal(round.cast.tier, 2);
+  assert.equal(round.cast.tier, 3);
 });
 
 test("critical feedback fires once within 0.30 gameplay seconds and expires during play", () => {
@@ -409,18 +469,22 @@ test("arrival weights use all three tiers at their exact boundaries", () => {
   }
 });
 
-test("upgrade guarantees survive pause and cap, and later arrivals stay weighted", () => {
+test("direct watch purchase guarantees a Tier 3 arrival through pause and cap", () => {
   let draws = 0;
   const { round, advance } = fixture(() => { draws++; return 0; });
   const opening = round.citizens[0];
   round.citizens.push(...["arriving", "walk", "double_take", "reach", "departing"].map(state =>
     ({ ...opening, x: state === "departing" ? scene.entrance[0] + 42 * 7 : opening.x, state })));
-  round.mode = "shop";
-  round.tier = 3;
+  Object.assign(round.fish, { x: 424, y: 214 });
+  toggleShop(round, scene);
+  round.pearls = 150;
+  buy(round, "brolex_watch", () => {});
+  assert.equal(round.tier, 3);
+  assert.equal(round.ownedItems.has("sneaker"), false);
   advance(9);
   assert.equal(round.time, 0);
   assert.equal(draws, 1);
-  round.mode = "play";
+  toggleShop(round, scene);
   advance(6);
   assert.equal(round.citizens.length, 6);
   assert.equal(draws, 1);

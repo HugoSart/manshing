@@ -611,7 +611,7 @@ def draw_ui():
                      "bait_name": [69, 12]}])
     for name, size, origin in (
         ("menu", (272, 204), [104, 33]), ("shop", (256, 140), [112, 65]),
-        ("win", (184, 76), [148, 97]),
+        ("win", (184, 76), [148, 97]), ("catalog", (256, 200), [112, 49]),
     ):
         export("ui", f"ui_panel_{name}", [panel(size)], [0, 0], origin=origin)
     icon = Cel((32, 32))

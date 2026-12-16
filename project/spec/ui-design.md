@@ -56,22 +56,21 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 ```text
 ┌───────────────────────────────────────────────────────────────┐
 │ Frozen scene                         [ pearl 12 │ Hamburguer ] │
-│                                      [          │           ] │
 │             ┌──────────────────────────────────┐             │
 │             │ Shop                  Q · Close  │             │
-│             │                                  │             │
-│             │ [icon] Equipped · Hamburguer     │             │
-│             │ [icon] Sneaker            [Buy]  │             │
-│             │        pearl 12                  │             │
-│             │                                  │             │
-│             │ [icon] Balloon       [Need 488]  │             │
-│             │        pearl 500                 │             │
+│             │ Baits                            │             │
+│             │ [icon] Hamburguer       ✓ Bought │             │
+│             │ [icon] Sneaker      75 [Need 63] │             │
+│             │ [icon] Brolex Watch 150[Need 138]│             │
+│             │ Transport                        │             │
+│             │ [icon] Balloon      500[Need 488]│             │
+│             │ Pearl · Balance 12               │             │
 │             └──────────────────────────────────┘             │
 │                                             |==bay==|  shop  │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an even Ink scrim to the scene behind the opaque panel and draw the HUD above the scrim. Give the purchase panel fixed slots for the header, equipped bait, and two item rows. Keep the bay and shop recognizable at the right and lower edges. Constrain purchase clicks to the corresponding button bounds.
+Place the 256 × 200 catalog at (112, 49) above the frozen scene, with the balance in the lower-left footer. The dialogue uses its 256 × 140 frame at (112, 65). Apply an even Ink scrim behind each opaque panel and draw the HUD above the scrim. Keep the bay and shop recognizable along the right and lower edges. Constrain purchase clicks to enabled button bounds.
 
 ### Balloon ascent and win
 
@@ -121,18 +120,18 @@ While the introduction is pending, bob a yellow exclamation mark above the count
 
 Advancing past the sixth entry opens a centered item reveal with the animated Manshing Line and an Enter prompt. A separate Enter press confirms the reward and returns to play. At confirmation, remove the shop marker, add the line icon to the right end of the HUD, and display `Objective: Go to the clouds` and `Buy the Balloon` in a plate below the HUD during play. Reserve that plate when placing contextual prompts. Later Q interactions open the purchase panel directly. Buying the balloon clears the objective, and starting a new round restores the introduction and casting lock.
 
-Each item row contains a 16 × 16 icon, an item name, the pearl icon with the full price, and a 64 × 24 action button. Show the equipped bait by name and icon in the panel. Keep the balloon in its own fixed row throughout the round.
+Keep all four rows visible with fixed positions. Each row contains a native sprite in a 16 × 16 slot and the item name. Paid items show a pearl icon and the full price. Unowned items use a 64 × 24 action button. Owned items show a check mark and `Bought` in the action column. Clicks and hover feedback apply only to enabled purchase buttons.
 
-| State | Item and price | Button and result |
+| Section | Item and price | Action and result |
 | --- | --- | --- |
-| Hamburguer equipped | Sneaker, 75 pearls | Below 75, disabled `Need N` shows the shortfall. At 74, it reads `Need 1`. At 75 or more, `Buy` deducts 75 and immediately equips the Sneaker. |
-| Sneaker equipped | Brolex Watch, 150 pearls | Below 150, disabled `Need N` shows the shortfall. At 149, it reads `Need 1`. At 150 or more, `Buy` deducts 150 and immediately equips the Brolex Watch. |
-| Brolex Watch equipped | Show `All bait unlocked` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Brolex Watch` in the panel. |
-| Balloon always available to view | Balloon, 500 pearls | Below 500, disabled `Need N`. At 500 or more, `Buy` deducts 500, closes the panel, and starts ascent. |
+| Baits | Hamburguer, gifted at round start | Check mark and `Bought` from the first shop visit. |
+| Baits | Sneaker, 75 pearls | At 74, disabled `Need 1`. At 75 or more, `Buy` deducts 75 and marks the row `Bought`. |
+| Baits | Brolex Watch, 150 pearls | At 149, disabled `Need 1`. At 150 or more, `Buy` deducts 150 and marks the row `Bought`. |
+| Transport | Balloon, 500 pearls | At 499, disabled `Need 1`. At 500 or more, `Buy` deducts 500, closes the panel, and starts ascent. |
 
 For a playthrough using ordinary catches, sell 19 Tier 1 catches (4 pearls each) before buying the Sneaker, then 19 Tier 2 catches (8 each) before buying the Brolex Watch. The remaining three pearls plus 32 Tier 3 sales (16 each) cover the balloon.
 
-Refresh equipped tier, balance, and both rows on the purchase frame. Keep the panel open after a bait upgrade. A paused live cast keeps the bait and tier it launched with, including its reel eligibility. The new bait appears on the next cast.
+Refresh the balance and row actions on the purchase frame. Either bait can be purchased first. Keep the panel open after a bait purchase and show the highest owned bait in the HUD. A paused live cast keeps the bait and tier it launched with, including its reel eligibility. The next cast uses the highest owned bait.
 
 ## Visual system
 
@@ -151,7 +150,7 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Hamburguer, Sneaker, Brolex Watch icons | 15 × 11, 13 × 9, 13 × 15 in 16 × 16 slots | Native bait silhouettes. Keep the bun and patty, sole, and watch face and bracelet readable. |
 | Balloon shop icon | 12 × 15 in 16 × 16 slot | Compact Coral envelope with gleam and knot. Use the native 18 × 23 balloon for ascent. |
 | HUD plate and cells | 144 × 32 baseline | Balance, divider, and three equipped bait states. |
-| Menu, shop, and win panel frames | 272 × 204, 256 × 140, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
+| Menu, dialogue, catalog, and win frames | 272 × 204, 256 × 140, 256 × 200, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |
 | Play, OK, and purchase buttons | 88 × 24, 88 × 24, 64 × 24 | Rest, hover, focus, press, affordable purchase, and disabled purchase. |
 | Input keycaps and prompt chips | 12 × 12 minimum keycaps, 14 px single-line chips | WASD, arrows, E, Q, Mouse, and Left click. Chip text and accents follow the feedback table. Include a 1 px elbow leader. |
 | Aim marks and cast line | 9 × 9 reticle, 2 × 2 preview dots, 1 px line core | Open valid and slashed invalid reticles, two-tone dotted preview, slack and taut line. |
@@ -160,4 +159,4 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Sale payout and bubble pop | 16 × 16 pearl slot beside one 10 px text line, pop within catch bounds | +4, +8, +16. Pop on impact and register stamp, then raise the payout 12 px. |
 | Balloon ascent feedback | 18 × 23 world balloon, 1 px tether, 2–4 px bubbles | Wobble at equip, underwater bubble trail, above-water tail flop, then reveal OK after exit. |
 
-Review the shop marker, longest dialogue entry and Enter prompt, centered reward, objective, and line icon at 900 × 500, 960 × 540, and 400 × 240. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after both upgrade thresholds and the balloon threshold. Confirm the reel timer resumes from the same point after closing the shop.
+Review the shop marker, longest dialogue entry and Enter prompt, centered reward, objective, line icon, and all four catalog rows with the balance at 900 × 500, 960 × 540, and 400 × 240. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after each purchase threshold. Confirm the reel timer resumes from the same point after closing the shop.

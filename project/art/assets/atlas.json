@@ -452,6 +452,7 @@
     "ui/ui_panel_menu": {"png": "ui/ui_panel_menu.png", "cell": [272, 204], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "origin": [104, 33]},
     "ui/ui_panel_shop": {"png": "ui/ui_panel_shop.png", "cell": [256, 140], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "origin": [112, 65]},
     "ui/ui_panel_win": {"png": "ui/ui_panel_win.png", "cell": [184, 76], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "origin": [148, 97]},
+    "ui/ui_panel_catalog": {"png": "ui/ui_panel_catalog.png", "cell": [256, 200], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "origin": [112, 49]},
     "ui/ui_icon_fish": {"png": "ui/ui_icon_fish.png", "cell": [32, 32], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false},
     "ui/ui_shop_scrim": {"png": "ui/ui_shop_scrim.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false},
     "ui/ui_button_64": {"png": "ui/ui_button_64.png", "cell": [66, 26], "frames": 6, "pivot": [1, 1], "frame_ms": null, "loop": false, "states": ["rest", "hover", "focus", "pressed", "buy", "disabled"], "hit_region": [0, 0, 64, 24], "pressed_label_y_offset": 1},
