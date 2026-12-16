@@ -52,7 +52,7 @@ async function start() {
   const round = freshRound(scene);
   const render = worldRenderer(canvas, art, scene);
   const audio = gameAudio();
-  const rest = art.atlas.assets[citizenAsset("body", "settle")];
+  const rest = art.atlas.assets[citizenAsset("body", "settle", round.citizens[0].appearance)];
   const restDepth = rest.sockets[0].ground[1] - rest.pivot[1];
   const pressed = new Set();
   const controls = new Set(["w", "a", "s", "d", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "e", "q"]);

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import { REEL, castClick, freshRound, interactCatch, nearestCatch, stepRound, toggleShop } from "./round.js";
+import { animationFrame, citizenAsset, citizenLayers } from "./art.js";
 
 const atlas = JSON.parse(readFileSync(new URL("../project/art/assets/atlas.json", import.meta.url)));
 const scene = sceneGeometry(atlas);
@@ -12,8 +13,8 @@ const still = { x: 0, y: 0 };
 const rest = atlas.assets["beachgoers/beachgoer_body_b1_s1_settle"];
 const depth = rest.sockets[0].ground[1] - rest.pivot[1];
 
-function fixture() {
-  const round = freshRound(scene);
+function fixture(random = () => 0) {
+  const round = freshRound(scene, random);
   const events = [];
   function advance(seconds, move = still) {
     const frames = Math.round(seconds * 120);
@@ -78,16 +79,17 @@ test("sand-only casts, early clicks, two-second rest and no candidate retraction
 
 test("closest available walker is chosen once, ties favor arrival order, live tier is retained", () => {
   const { round, events, click, until } = fixture();
-  const first = { x: 180, facing: -1, state: "walk", tier: 2 };
-  const second = { x: 200, facing: 1, state: "walk", tier: 1 };
-  const closer = { x: 190, state: "departing", tier: 1 };
-  const farther = { x: 100, facing: -1, state: "walk", tier: 1 };
+  const opening = round.citizens[0];
+  const first = { ...opening, x: 180, facing: -1, tier: 2 };
+  const second = { ...opening, x: 200 };
+  const closer = { ...opening, x: 190, state: "departing" };
+  const farther = { ...opening, x: 100, facing: -1 };
   round.citizens = [farther, first, second, closer];
   click({ x: 190, y: 91 });
   round.tier = 2;
   until(() => round.cast.state === "approach");
   // Place a later arrival right on the cast after target selection.
-  round.citizens.push({ x: 190, facing: 1, state: "walk", tier: 1 });
+  round.citizens.push({ ...opening, x: 190 });
   assert.equal(round.cast.citizen, first);
   until(() => round.cast.state === "tug");
   assert.deepEqual(events, ["tug"]);
@@ -135,8 +137,6 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   assert.equal(nearestCatch(round), null);
   until(() => body.state === "settled");
   assert.ok(body.x >= 280 && body.x < 358);
-  click();
-  assert.ok(round.cast);
   until(() => round.cast === null);
   Object.assign(round.fish, { x: body.x + 1, y: body.y - 3, facing: 1 });
   const farther = { ...body, x: body.x + 15 };
@@ -165,4 +165,139 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   advance(1);
   assert.equal(round.pearls, 4);
   assert.deepEqual(events, ["tug", "tug", "splash", "sale"]);
+});
+
+test("arrival weights use all three tiers at their exact boundaries", () => {
+  for (const [roll, tier] of [[0, 1], [0.549, 1], [0.55, 2], [0.849, 2], [0.85, 3], [0.999, 3]]) {
+    const { round, advance } = fixture(() => roll);
+    advance(3 - 1 / 120);
+    assert.equal(round.citizens.length, 1);
+    advance(1 / 120);
+    const passenger = round.citizens[1];
+    assert.equal(passenger.tier, tier);
+    assert.equal(passenger.state, "arriving");
+    const approach = tier === 3 ? 0.5 : 0.45;
+    advance(approach + 0.3 - 1 / 120);
+    assert.equal(passenger.state, "arriving");
+    advance(1 / 120);
+    assert.equal(passenger.state, "walk");
+    assert.equal(passenger.x, scene.entrance[0]);
+    advance(approach);
+    assert.equal(round.arrival, null);
+  }
+});
+
+test("upgrade guarantees survive pause and cap, and later arrivals stay weighted", () => {
+  let draws = 0;
+  const { round, advance } = fixture(() => { draws++; return 0; });
+  const opening = round.citizens[0];
+  round.citizens.push(...["arriving", "walk", "double_take", "reach", "departing"].map(state =>
+    ({ ...opening, x: state === "departing" ? 240 : opening.x, state })));
+  round.mode = "shop";
+  round.tier = 3;
+  advance(9);
+  assert.equal(round.time, 0);
+  assert.equal(draws, 1);
+  round.mode = "play";
+  advance(3);
+  assert.equal(round.citizens.length, 6);
+  assert.equal(draws, 1);
+  assert.equal(round.absentRolls, 0);
+  advance(3);
+  assert.equal(round.citizens.at(-1).tier, 3);
+  assert.equal(draws, 2);
+  // Leave room for another roll, with the newly equipped tier now available.
+  round.citizens.shift();
+  advance(3);
+  assert.equal(round.citizens.at(-1).tier, 1);
+  assert.equal(draws, 4);
+});
+
+test("three eligible weighted rolls without an equipped-tier walker force the fourth", () => {
+  let draws = 0;
+  const { round, advance } = fixture(() => { draws++; return 0.6; });
+  round.citizens.length = 0;
+  advance(9);
+  assert.deepEqual(round.citizens.map(c => c.tier), [2, 2, 2]);
+  assert.equal(draws, 7);
+  advance(3);
+  assert.equal(round.citizens.at(-1).tier, 1);
+  assert.equal(draws, 8);
+  advance(3);
+  assert.equal(round.citizens.at(-1).tier, 2);
+});
+
+test("arrivals cannot take bait and beach time pauses during approach and tug", () => {
+  const { round, advance, click, until } = fixture(() => 0.9);
+  const opening = round.citizens[0];
+  advance(0.8);
+  opening.state = "departing";
+  click({ x: 75, y: 91 });
+  until(() => round.cast.state === "retract");
+  assert.equal(round.citizens.at(-1).state, "arriving");
+  until(() => round.cast === null);
+  advance(1);
+  const walker = round.citizens.find(c => c !== opening);
+  click({ x: 125, y: 91 });
+  until(() => round.cast.state === "approach");
+  const walkTime = walker.walkTime;
+  until(() => round.cast.state === "tug");
+  until(() => round.cast.state === "retract");
+  assert.equal(walker.walkTime, walkTime);
+  assert.equal(round.effects[0].label, "Too late");
+  until(() => walker.state === "departing", 20);
+  assert.ok(Math.abs(walker.walkTime - 18) < 1 / 120);
+  until(() => !round.citizens.includes(walker));
+  assert.equal(walker.x, scene.entrance[0]);
+});
+
+test("matched catches preserve their selected art and pay 4, 8 or 16 once on bay impact", () => {
+  for (const tier of [1, 2, 3]) {
+    const { round, advance, click, until } = fixture(() => 0.99);
+    const walker = round.citizens[0];
+    walker.tier = round.tier = tier;
+    click();
+    until(() => round.cast.state === "tug");
+    const active = round.citizens.length;
+    click();
+    assert.equal(round.citizens.length, active - 1);
+    const body = round.catches[0];
+    const identity = ({ tier, appearance, outfit }) => [tier, appearance, outfit];
+    assert.deepEqual(identity(body), identity(walker));
+    until(() => body.state === "settled");
+    Object.assign(round.fish, { x: body.x, y: body.y, facing: 1 });
+    interactCatch(round, scene);
+    assert.equal(round.carried, body);
+    Object.assign(round.fish, { x: scene.bay[0] + 30, y: 214 });
+    advance(1 / 120);
+    assert.ok(scene.inBay(body.x));
+    assert.deepEqual(identity(body), identity(walker));
+    round.tier = 1;
+    interactCatch(round, scene);
+    assert.equal(round.pearls, 0);
+    until(() => round.pearls > 0);
+    assert.equal(round.pearls, [4, 8, 16][tier - 1]);
+    assert.equal(round.catches.length, 0);
+    advance(3);
+    assert.equal(round.pearls, [4, 8, 16][tier - 1]);
+  }
+});
+
+test("each available appearance has aligned layers through the full catch", () => {
+  for (let choice = 0; choice < 12; choice++) {
+    const citizen = freshRound(scene, () => choice / 12).citizens[0];
+    for (const tier of [1, 2, 3]) {
+      for (const clip of ["step_out", "walk", "double_take", "reach", "slip", "launch", "tumble", "settle", "carry"]) {
+        const body = atlas.assets[citizenAsset("body", clip, citizen.appearance)];
+        for (const layer of citizenLayers({ ...citizen, tier })) {
+          const overlay = atlas.assets[citizenAsset(layer, clip, citizen.appearance)];
+          for (const field of ["cell", "pivot", "frames", "frame_ms"]) {
+            assert.deepEqual(overlay[field], body[field]);
+          }
+        }
+      }
+    }
+  }
+  const rotor = atlas.assets["vehicles/vehicle_helicopter_rotor"];
+  assert.deepEqual([0.03, 0.09, 0.15].map(age => animationFrame(rotor, age)), [0, 1, 0]);
 });

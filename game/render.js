@@ -1,9 +1,9 @@
 import { clamp, inside } from "./geometry.js";
-import { BAITS, REEL, baitPosition, nearestCatch } from "./round.js";
-import { baitAsset, citizenAsset, citizenLayers, drawing, fishPose } from "./art.js";
+import { BAITS, REEL, STEP_OUT, baitPosition, nearestCatch, vehicleApproach } from "./round.js";
+import { baitAsset, citizenAsset, citizenLayers, drawing, fishPose, riderAsset } from "./art.js";
 
 const HUD = [328, 12, 144, 32];
-const skin = "body";
+const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
@@ -17,12 +17,47 @@ export function worldRenderer(canvas, art, scene) {
   const sides = new Map();
 
   function actor(body, clip, age, x, y, facing, angle = 0, socket) {
-    const name = citizenAsset(skin, clip);
+    const name = citizenAsset("body", clip, body.appearance);
     const frame = frameAt(name, age);
     const anchor = socket && assets[name].sockets[frame][socket];
-    for (const layer of citizenLayers(body.tier)) {
-      sprite(citizenAsset(layer, clip), x, y, frame, facing, angle, anchor);
+    for (const layer of citizenLayers(body)) {
+      sprite(citizenAsset(layer, clip, body.appearance), x, y, frame, facing, angle, anchor);
     }
+  }
+
+  function drawArrival({ citizen, start }, time, used) {
+    const age = time - start;
+    const approach = vehicleApproach(citizen.tier);
+    const step = age - approach;
+    const leaving = clamp((step - STEP_OUT) / approach, 0, 1);
+    const name = "vehicles/vehicle_" + vehicles[citizen.tier - 1];
+    const helicopter = citizen.tier === 3;
+    const [parkX, parkY] = scene.parking;
+    const { pivot: [px, py], cell: [w, h], sockets: [sockets] } = assets[name];
+    const offset = (1 - clamp(age / approach, 0, 1)) ** 2 + leaving ** 2;
+    const x = helicopter ? parkX : parkX - (parkX + w - px) * offset;
+    const y = helicopter ? parkY - (parkY + 1) * offset : parkY;
+    sprite(name, x, y);
+    if (helicopter) {
+      const [rx, ry] = sockets.rotor;
+      const rotor = name + "_rotor";
+      sprite(rotor, x + rx - px, y + ry - py, frameAt(rotor, age));
+    }
+    if (citizen.state === "arriving") {
+      const [ex, ey] = sockets.exit || sockets.seat;
+      const exitX = x + ex - px;
+      const exitY = y + ey - py;
+      if (step < 0 && citizen.tier === 1) {
+        sprite(riderAsset(citizen.appearance), exitX, exitY);
+      } else if (step >= 0) {
+        const progress = clamp(step / STEP_OUT, 0, 1);
+        const [entranceX, entranceY] = scene.entrance;
+        actor(citizen, "step_out", step, exitX + (entranceX - exitX) * progress,
+          exitY + (entranceY - exitY) * progress, 1, 0, "ground");
+        if (citizen.tier !== 1) sprite(name + "_exit_mask", x, y);
+      }
+    }
+    used.push([x - px, y - py, w, h]);
   }
 
   function label(used, key, target, value, { reel = 0, coral = false } = {}) {
@@ -116,8 +151,10 @@ export function worldRenderer(canvas, art, scene) {
     drawOrigin("scene/shop_storefront_front");
     sprite("scene/shop_register", ...scene.register);
 
+    if (round.arrival) drawArrival(round.arrival, time, used);
     for (const citizen of round.citizens) {
-      const clip = citizen.state === "approach" ? "walk" : citizen.state;
+      if (citizen.state === "arriving") continue;
+      const clip = citizen.state === "approach" || citizen.state === "departing" ? "walk" : citizen.state;
       actor(citizen, clip, time - citizen.since, citizen.x, scene.sandY,
         citizen.facing, 0, "ground");
       used.push(box(citizen.x + citizen.facing * 2, scene.sandY - 22, 23, 26));
@@ -145,16 +182,17 @@ export function worldRenderer(canvas, art, scene) {
     for (const body of round.catches) {
       const age = time - body.since;
       if (body.state === "launch") {
-        actor(body, age < 0.1 ? "launch" : "tumble", age, body.x, body.y, 1, body.angle);
+        actor(body, age < 0.1 ? "launch" : "tumble", age, body.x, body.y, body.facing, body.angle);
       } else if (body.state === "tow") {
-        const [tx, ty] = assets[citizenAsset(skin, "carry")].sockets[0].tow;
-        const tow = { x: body.x + (tx - 20) * fish.facing, y: body.y + ty - 20 };
+        const { pivot: [px, py], sockets: [{ tow: [tx, ty] }] } =
+          assets[citizenAsset("body", "carry", body.appearance)];
+        const tow = { x: body.x + (tx - px) * fish.facing, y: body.y + ty - py };
         line(pose.tow, tow, foam, true);
         actor(body, "carry", age, body.x, body.y, fish.facing);
         used.push(box(body.x, body.y, 24, 32));
       } else {
         sprite("fx/fx_floor_shadow", body.x, scene.floor - 1);
-        actor(body, "settle", age, body.x, body.y, 1);
+        actor(body, "settle", age, body.x, body.y, body.facing);
         used.push(box(body.x, body.y + 1, 30, 18));
       }
     }

@@ -17,7 +17,8 @@ export function pointerAt(x, y, rect, w, h) {
 }
 
 export function sceneGeometry({ canvas: [width, height], assets }) {
-  const [left, right, sandY] = assets["scene/terrain_beach"].cast_span;
+  const { cast_span: [left, right, sandY], sockets: [{ parking, exit: entrance }] } =
+    assets["scene/terrain_beach"];
   const { water_y: water } = assets["scene/terrain_waterline"];
   const { floor_y: floor } = assets["scene/terrain_seabed"];
   const { origin: [bayX], cell: [bayWidth, bayHeight] } = assets["scene/shop_bay_marker"];
@@ -35,7 +36,7 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
     return far + (near - far) * (depth - top) / (bottom - top);
   }
   return {
-    width, height, sandY, water, floor, edgeAt,
+    width, height, sandY, water, floor, edgeAt, parking, entrance,
     sand: [left, sandY, right - left, water - sandY],
     bay: [bayX, floor, bayWidth, bayHeight],
     inBay: x => x >= bayX && x < bayX + bayWidth,
