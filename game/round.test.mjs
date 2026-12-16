@@ -65,28 +65,33 @@ test("fresh round, normalized diagonal swimming and water bounds", () => {
 test("shop shortfalls, exact prices and an upgraded paused cast", () => {
   const { round, events, advance, click, until } = fixture();
   const buyItem = item => buy(round, item, event => events.push(event));
-  round.pearls = 12;
+  round.pearls = 75;
   toggleShop(round, scene);
   buyItem("upgrade");
   assert.equal(round.mode, "play");
-  assert.equal(round.pearls, 12);
+  assert.equal(round.pearls, 75);
   click();
   until(() => round.cast.state === "tug");
   const cast = round.cast;
   const time = round.time;
   Object.assign(round.fish, { x: 424, y: 214 });
   toggleShop(round, scene);
-  for (const price of [12, 24]) {
+  for (const [price, tier] of [[75, 2], [150, 3]]) {
     round.pearls = price - 1;
-    assert.equal(panelButtons(round)[0].caption, "Need 1");
+    const shortfall = panelButtons(round)[0];
+    assert.equal(shortfall.price, price);
+    assert.equal(shortfall.caption, "Need 1");
+    assert.equal(shortfall.disabled, true);
     buyItem("upgrade");
     assert.equal(round.pearls, price - 1);
+    assert.equal(round.tier, tier - 1);
     round.pearls++;
     assert.equal(panelButtons(round)[0].caption, "Buy");
+    assert.equal(panelButtons(round)[0].disabled, false);
     buyItem("upgrade");
     buyItem("upgrade");
     assert.equal(round.pearls, 0);
-    assert.equal(round.tier, price === 12 ? 2 : 3);
+    assert.equal(round.tier, tier);
     assert.equal(round.mode, "shop");
   }
   assert.deepEqual(panelButtons(round).map(b => b.id), ["balloon"]);
@@ -100,6 +105,9 @@ test("shop shortfalls, exact prices and an upgraded paused cast", () => {
   assert.equal(cast.state, "tug");
   click();
   assert.equal(round.catches[0].tier, 1);
+  until(() => round.cast === null);
+  click();
+  assert.equal(round.cast.tier, 3);
 });
 
 test("shop dialogue reveals and sounds once per round, even if closed early", () => {
@@ -214,9 +222,10 @@ test("closest compatible walker wins, ties favor arrival order, and upgrades pre
   advance(1);
   Object.assign(round.fish, { x: 424, y: 214 });
   toggleShop(round, scene);
-  round.pearls = 12;
+  round.pearls = 76;
   buy(round, "upgrade", event => events.push(event));
   assert.equal(round.tier, 2);
+  assert.equal(round.pearls, 1);
   advance(3);
   toggleShop(round, scene);
   until(() => round.cast.state === "approach");
@@ -232,7 +241,10 @@ test("closest compatible walker wins, ties favor arrival order, and upgrades pre
   click();
   assert.equal(round.catches[0].tier, 1);
   assert.deepEqual(round.effects, []);
-  assert.equal(round.pearls, 0);
+  assert.equal(round.pearls, 1);
+  until(() => round.cast === null);
+  click();
+  assert.equal(round.cast.tier, 2);
 });
 
 test("critical feedback fires once within 0.30 gameplay seconds and expires during play", () => {
