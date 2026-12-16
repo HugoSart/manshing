@@ -1,7 +1,7 @@
 import { clamp, inside } from "./geometry.js";
 
 export const BAITS = ["Record", "Sneaker", "Briefcase"];
-export const UPGRADE_PRICES = [12, 24];
+export const UPGRADE_PRICES = [75, 150];
 export const BALLOON_PRICE = 500;
 export const SHOP_DIALOGUE = [
   "Hey, do you have some humans to sell?",

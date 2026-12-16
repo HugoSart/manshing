@@ -125,10 +125,12 @@ Each item row contains a 16 × 16 icon, an item name, the pearl icon with the fu
 
 | State | Item and price | Button and result |
 | --- | --- | --- |
-| Record equipped | Sneaker, 12 pearls | Below 12, disabled `Need N` shows the shortfall. At 12 or more, `Buy` deducts 12 and immediately equips the Sneaker. |
-| Sneaker equipped | Briefcase, 24 pearls | Below 24, disabled `Need N`. At 24 or more, `Buy` deducts 24 and immediately equips the Briefcase. |
+| Record equipped | Sneaker, 75 pearls | Below 75, disabled `Need N` shows the shortfall. At 74, it reads `Need 1`. At 75 or more, `Buy` deducts 75 and immediately equips the Sneaker. |
+| Sneaker equipped | Briefcase, 150 pearls | Below 150, disabled `Need N` shows the shortfall. At 149, it reads `Need 1`. At 150 or more, `Buy` deducts 150 and immediately equips the Briefcase. |
 | Briefcase equipped | Show `All bait unlocked` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Briefcase` in the panel. |
 | Balloon always available to view | Balloon, 500 pearls | Below 500, disabled `Need N`. At 500 or more, `Buy` deducts 500, closes the panel, and starts ascent. |
+
+For a playthrough using ordinary catches, sell 19 Tier 1 catches (4 pearls each) before buying the Sneaker, then 19 Tier 2 catches (8 each) before buying the Briefcase. The remaining three pearls plus 32 Tier 3 sales (16 each) cover the balloon.
 
 Refresh equipped tier, balance, and both rows on the purchase frame. Keep the panel open after a bait upgrade. A paused live cast keeps the bait and tier it launched with, including its reel eligibility. The new bait appears on the next cast.
 
