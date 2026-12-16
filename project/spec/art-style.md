@@ -57,14 +57,14 @@ The diagram marks placement in logical pixels, with the origin at the top left. 
      |             v                 SKY                                                |
      | [A] road/parking   [B] walker   reticle                                          |
   88 |___P____________castable sand_________ *bait__                                    |
-  94 |             beach cutaway                \==== [C] waterline =================   |
-     |                                        /    : splash          \ line             |
+  94 |             beach cutaway                \==== [C] waterline ====================|
+     |                                        /    : splash  .-' cast line              |
      |                                       /     v           [D] ><>                  |
      |                                     /       connected swim space                 |
  182 |                                   /                                [F] pearl sign|
      |                                  /   [E] catch             open bay   ________   |
      |                                 /      o_  --> carry                 | amber  |  |
- 238 |                                 __________________________|======|___|counter |  |
+ 238 |                                 __________________________|======|___|counter_|__|
  269 |                                                 SEABED                           |
      +----------------------------------------------------------------------------------+
 ```
