@@ -38,7 +38,9 @@
   },
   "assets": {
     "scene/scene_backdrop": {"png": "scene/scene_backdrop.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false},
+    "scene/scene_backdrop_decorated": {"png": "scene/scene_backdrop_decorated.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false},
     "scene/terrain_beach": {"png": "scene/terrain_beach.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "sockets": [{"parking": [48, 86], "exit": [71, 88]}], "cast_span": [72, 268, 88]},
+    "scene/terrain_beach_decorated": {"png": "scene/terrain_beach_decorated.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false},
     "scene/terrain_waterline": {"png": "scene/terrain_waterline.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "water_y": 94},
     "scene/terrain_seabed": {"png": "scene/terrain_seabed.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "floor_y": 238},
     "scene/scene_depth_clusters": {"png": "scene/scene_depth_clusters.png", "cell": [480, 270], "frames": 1, "pivot": [0, 0], "frame_ms": null, "loop": false, "optional": true},

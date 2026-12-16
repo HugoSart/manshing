@@ -41,7 +41,7 @@ export function worldRenderer(canvas, art, scene) {
   const { assets } = art.atlas;
   const { sprite, panel, text, measure, line, rect, drawOrigin, frameAt, ink, foam, amber, pearl } =
     drawing(canvas, art);
-  const terrain = ["scene_backdrop", "terrain_beach", "terrain_waterline", "terrain_seabed",
+  const terrain = ["terrain_waterline", "terrain_seabed",
     "scene_depth_clusters", "shop_storefront_back"];
   const sides = new Map();
   const muted = "#AABAC6";
@@ -219,6 +219,9 @@ export function worldRenderer(canvas, art, scene) {
   }
 
   return function render(round, pointer, focused, held) {
+    const playable = round.mode === "play";
+    drawOrigin(playable ? "scene/scene_backdrop_decorated" : "scene/scene_backdrop");
+    drawOrigin(playable ? "scene/terrain_beach_decorated" : "scene/terrain_beach");
     for (const layer of terrain) drawOrigin("scene/" + layer);
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
@@ -240,7 +243,6 @@ export function worldRenderer(canvas, art, scene) {
     }
     const { fish, cast, time, carried } = round;
     const pose = fishPose(assets, round);
-    const playable = round.mode === "play";
     const fishBounds = box(fish.x, fish.y, 28, 20);
     const used = [HUD, fishBounds, scene.bay];
 
