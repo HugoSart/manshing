@@ -19,7 +19,10 @@ const depth = rest.sockets[0].ground[1] - rest.pivot[1];
 
 function fixture(random = () => 0, hasLine = true) {
   const round = freshRound(scene, random);
-  round.hasLine = hasLine;
+  if (hasLine) {
+    round.mode = "baitReward";
+    advanceShop(round);
+  }
   const events = [];
   function advance(seconds, move = still) {
     const frames = Math.round(seconds * 120);
@@ -161,7 +164,7 @@ test("direct watch purchase preserves a paused tug and its launch bait", () => {
   assert.equal(round.cast.tier, 3);
 });
 
-test("shop introduction locks casting until the one-time reward is confirmed", () => {
+test("shop introduction resumes and keeps casting locked through both starter rewards", () => {
   const { round, events, advance, click } = fixture(undefined, false);
   const reveal = (elapsed = 0.035) => stepShop(round, elapsed, event => events.push(event));
   click();
@@ -206,27 +209,36 @@ test("shop introduction locks casting until the one-time reward is confirmed", (
     assert.equal(round.shopEntry, index);
     advanceShop(round);
   });
-  assert.equal(round.mode, "reward");
-  assert.equal(round.hasLine, false);
-  assert.deepEqual(panelButtons(round), []);
-  reveal(10);
-  assert.equal(round.rewardAge, 10);
-  advance(2);
-  toggleShop(round, scene);
-  click();
-  assert.equal(round.time, 0);
-  assert.equal(round.mode, "reward");
-  assert.equal(round.cast, null);
+  for (const mode of ["lineReward", "baitReward"]) {
+    assert.equal(round.mode, mode);
+    assert.equal(round.hasLine, false);
+    assert.deepEqual([...round.ownedItems], []);
+    assert.equal(round.rewardAge, 0);
+    assert.deepEqual(panelButtons(round), []);
+    reveal(10);
+    assert.equal(round.rewardAge, 10);
+    advance(2);
+    toggleShop(round, scene);
+    click();
+    buy(round, "balloon", event => events.push(event));
+    assert.equal(round.time, 0);
+    assert.equal(round.mode, mode);
+    assert.equal(round.cast, null);
+    assert.equal(round.pearls, 500);
+    advanceShop(round);
+  }
 
-  advanceShop(round);
   assert.equal(round.mode, "play");
   assert.equal(round.hasLine, true);
+  assert.deepEqual([...round.ownedItems], ["hamburguer"]);
   assert.equal(round.cast, null);
   click();
   assert.equal(round.cast.state, "travel");
+  assert.equal(round.cast.tier, 1);
   toggleShop(round, scene);
   assert.equal(round.mode, "shop");
   assert.equal(panelButtons(round).length, 4);
+  assert.equal(panelButtons(round)[0].caption, "Bought");
   const soundCount = events.length;
   reveal();
   advanceShop(round);
@@ -277,8 +289,9 @@ test("balloon works with any bait, freezes play, and resets ownership on a fresh
     assert.equal(round.mode, "win");
     const fresh = freshRound(scene);
     assert.deepEqual([fresh.time, fresh.tier, fresh.pearls], [0, 1, 0]);
-    assert.deepEqual([...fresh.ownedItems], ["hamburguer"]);
+    assert.deepEqual([...fresh.ownedItems], []);
     assert.equal(fresh.hasLine, false);
+    assert.equal(fresh.rewardAge, 0);
     castClick(fresh, scene, aim, mouth, () => {});
     Object.assign(fresh.fish, { x: 424, y: 214 });
     toggleShop(fresh, scene);
@@ -287,6 +300,18 @@ test("balloon works with any bait, freezes play, and resets ownership on a fresh
     assert.equal(fresh.shopReveal, 0);
     assert.deepEqual(fresh.citizens.map(c => [c.state, c.tier]), [["walk", 1]]);
     assert.deepEqual([fresh.cast, fresh.carried, fresh.catches, fresh.effects], [null, null, [], []]);
+    for (const _ of SHOP_DIALOGUE) {
+      advanceShop(fresh);
+      advanceShop(fresh);
+    }
+    assert.equal(fresh.mode, "lineReward");
+    advanceShop(fresh);
+    assert.equal(fresh.mode, "baitReward");
+    assert.equal(fresh.hasLine, false);
+    advanceShop(fresh);
+    assert.equal(fresh.mode, "play");
+    assert.equal(fresh.hasLine, true);
+    assert.deepEqual([...fresh.ownedItems], ["hamburguer"]);
   }
 });
 

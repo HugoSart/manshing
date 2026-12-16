@@ -1,12 +1,11 @@
 import { clamp, inside } from "./geometry.js";
 import {
   BAITS, EPSILON, REEL, SHOP_DIALOGUE, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
-  nearestCatch, vehicleApproach, vehicleDeparture,
+  isShopReward, nearestCatch, vehicleApproach, vehicleDeparture,
 } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
-const HUD = [328, 12, 144, 32];
-const objective = [272, 48, 200, 28];
+const objective = [8, 206, 200, 28];
 const lineIcon = [
   "....####....",
   "...#++++#...",
@@ -200,19 +199,15 @@ export function worldRenderer(canvas, art, scene) {
     });
   }
 
-  function hud({ tier, pearls, hasLine }) {
-    drawOrigin("ui/ui_hud");
+  function drawHud({ tier, pearls }, [x, y, width, height]) {
     const value = String(pearls);
-    const width = measure(value);
-    if (width > 27) {
-      rect(328 - (width - 27), 13, width - 26, 30, ink);
-      rect(328, 16, 16, 20, ink);
-    }
-    sprite("props/item_pearl", 338 - Math.max(0, width - 27), 23);
-    text(value, 369 - width, 24, pearl);
-    sprite(baitAsset(tier), 387, 27);
-    text(BAITS[tier - 1], 397, 28);
-    if (hasLine) manshingLine(457, 15);
+    const divider = x + width - 46;
+    rect(x, y, width, height, ink);
+    rect(divider, y + 4, 1, height - 8, "#617789");
+    sprite("props/item_pearl", x + 11, y + 11);
+    text(value, divider - 6 - measure(value, 9), y + 7, pearl, 9);
+    manshingLine(divider + 8, y + 6);
+    sprite(baitAsset(tier), divider + 33, y + 12);
   }
 
   function worldEffects(round, used, playable) {
@@ -274,8 +269,13 @@ export function worldRenderer(canvas, art, scene) {
     const { fish, cast, time, carried } = round;
     const pose = fishPose(assets, round);
     const fishBounds = box(fish.x, fish.y, 28, 20);
-    const used = [HUD, fishBounds, scene.bay];
-    if (playable && round.hasLine) used.push(objective);
+    const hud = round.hasLine && round.mode !== "win"
+      ? [8, 238, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
+      : null;
+    const showObjective = playable && round.hasLine;
+    const used = [fishBounds, scene.bay];
+    if (hud) used.push(hud);
+    if (showObjective) used.push(objective);
 
     const stamping = time - round.stamp < 0.24;
     const keeper = "actors/fish_shopkeeper_" + (stamping ? "stamp" : "idle");
@@ -410,14 +410,16 @@ export function worldRenderer(canvas, art, scene) {
         remaining -= words.length + 1;
       }
       centered("Enter · Continue", 240, 181, 9, amber);
-    } else if (round.mode === "reward") {
+    } else if (isShopReward(round)) {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_win");
-      centered("Manshing Line", 240, 105, 9, amber);
+      const lineReward = round.mode === "lineReward";
+      centered(lineReward ? "Manshing Line" : BAITS[0], 240, 105, 9, amber);
       const age = round.rewardAge;
       const bob = Math.round(2 * Math.sin(age * 6));
       const scale = 1 + Math.min(2, Math.floor(age * 18));
-      manshingLine(240 - 6 * scale, 136 - 6 * scale + bob, scale);
+      if (lineReward) manshingLine(240 - 6 * scale, 136 - 6 * scale + bob, scale);
+      else sprite(baitAsset(1), 240, 136 + bob, 0, 1, 0, undefined, scale);
       for (const side of [-1, 1]) {
         const x = 240 + side * (25 + Math.round(4 * Math.sin(age * 6)));
         const y = 133 + side * bob;
@@ -463,8 +465,8 @@ export function worldRenderer(canvas, art, scene) {
       button(okButton, pointer, focused, held);
       return;
     }
-    hud(round);
-    if (playable && round.hasLine) {
+    if (hud) drawHud(round, hud);
+    if (showObjective) {
       rect(...objective, ink);
       const [x, y, , height] = objective;
       rect(x, y, 1, height, amber);
