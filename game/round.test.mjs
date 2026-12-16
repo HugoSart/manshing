@@ -36,6 +36,148 @@ function fixture(random = () => 0, hasLine = true) {
   return { round, events, advance, click, until };
 }
 
+test("hidden pearl sequence through the browser input, HUD and shop", async t => {
+  const keys = new EventTarget();
+  const canvas = new EventTarget();
+  const document = { hidden: false };
+  const labels = new Map();
+  const digits = Object.entries(atlas.assets["ui/ui_font_9"].glyphs)
+    .filter(([letter]) => /[0-9]/.test(letter));
+  let frame, now = 0, hud = "";
+  const noop = () => {};
+  function context(drawImage) {
+    return new Proxy({ drawImage, getImageData: () => ({ data: [] }) }, {
+      get: (target, name) => target[name] ?? noop,
+    });
+  }
+  Object.assign(canvas, {
+    style: {},
+    getAttribute: name => labels.get(name) ?? "",
+    setAttribute: (name, value) => labels.set(name, value),
+    focus: () => { document.activeElement = canvas; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: scene.width, height: scene.height }),
+    getContext: () => context((image, sx, sy, w, h, x, y) => {
+      if (y === 213 && x < 50 && image.src?.endsWith("/ui_font_9.png")) {
+        hud += digits.find(([, glyph]) => glyph[0] === sx && glyph[1] === sy)?.[0] ?? "";
+      }
+    }),
+  });
+  Object.assign(document, {
+    querySelector: () => canvas,
+    createElement() {
+      const sheet = {};
+      sheet.getContext = () => context(image => { sheet.src = image.src; });
+      return sheet;
+    },
+  });
+  for (const [name, value] of Object.entries({
+    window: keys, document, innerWidth: scene.width, innerHeight: scene.height,
+    Image: class { async decode() {} },
+    fetch: async () => ({ ok: true, json: async () => structuredClone(atlas) }),
+    performance: { now: () => now },
+    requestAnimationFrame: callback => { frame = callback; },
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    });
+  }
+  await import("./main.js");
+  await new Promise(resolve => setImmediate(resolve));
+
+  function dispatch(target, type, properties) {
+    const event = new Event(type, { cancelable: true });
+    for (const [name, value] of Object.entries(properties)) Object.defineProperty(event, name, { value });
+    target.dispatchEvent(event);
+  }
+  const down = (key, repeat = false) => dispatch(keys, "keydown", { key, repeat, timeStamp: now });
+  const up = key => dispatch(keys, "keyup", { key });
+  const tap = key => { down(key); up(key); };
+  const type = (letters, interval = 0) => {
+    for (const letter of letters) { tap(letter); now += interval; }
+  };
+  function draw(frames = 1) {
+    for (let i = 0; i < frames; i++) {
+      hud = "";
+      frame(now += 50);
+    }
+    return hud;
+  }
+  const move = (key, frames) => { down(key); draw(frames); up(key); };
+  const click = (clientX, clientY) => {
+    const pointer = { button: 0, isPrimary: true, pointerId: 1, clientX, clientY };
+    dispatch(canvas, "pointerdown", pointer);
+    dispatch(keys, "pointerup", pointer);
+  };
+
+  const code = "klapaucius";
+  assert.ok(!labels.get("aria-label").toLowerCase().includes(code));
+  type(code + "kla");
+  tap("Enter");
+  type("paucius");
+  type("kla");
+  assert.equal(draw(), "");
+  move("ArrowRight", 22);
+  move("s", 18);
+  tap("q");
+  type(code);
+  for (let i = 0; i < 12; i++) tap("Enter");
+  type(code);
+  tap("Enter");
+  type(code);
+  tap("Enter");
+  assert.equal(draw(), "0");
+
+  type("kla");
+  tap("q");
+  type(code);
+  tap("q");
+  type("paucius");
+  type("kla");
+  keys.dispatchEvent(new Event("blur"));
+  type("paucius");
+  type("klaxpaucius");
+  type("klapauci", 1250);
+  now++;
+  type("us");
+  type("k");
+  down("l", true);
+  type("apaucius");
+  assert.equal(draw(), "0");
+
+  type("kla");
+  tap("Shift");
+  type("KLAPAUCI", 1250);
+  type("US");
+  down("s", true);
+  assert.equal(draw(), "100");
+  type(code);
+  assert.equal(draw(), "200");
+  tap("q");
+  click(310, 125);
+  assert.equal(draw(), "125");
+  tap("q");
+  for (let i = 0; i < 4; i++) type(code);
+  tap("q");
+  click(310, 193);
+  type(code);
+  assert.equal(draw(), "25");
+  assert.equal(draw(62), "");
+  type(code + "kla");
+  tap("Enter");
+  tap("Enter");
+  type("paucius");
+  move("ArrowRight", 22);
+  move("ArrowDown", 18);
+  type(code);
+  assert.equal(draw(), "");
+  tap("q");
+  for (let i = 0; i < 14; i++) tap("Enter");
+  assert.equal(draw(), "100");
+});
+
 test("integer fit, fractional fit, edge coordinates and inert bars", () => {
   for (const [width, height, w, h] of [[900, 500, 480, 270],
     [960, 540, 960, 540], [400, 240, 400, 225]]) {

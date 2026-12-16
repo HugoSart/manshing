@@ -73,6 +73,9 @@ async function start() {
   const pressed = new Set();
   const controls = new Set(["w", "a", "s", "d", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "e", "q"]);
   const key = event => event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const pearlCode = "klapaucius";
+  let pearlCodeIndex = 0;
+  let pearlCodeStarted = 0;
   let pointer = null;
   let pointerPress = null;
   let keyPress = null;
@@ -83,6 +86,7 @@ async function start() {
   function modeChanged() {
     audio.stopShopText();
     pressed.clear();
+    pearlCodeIndex = 0;
     pointer = pointerPress = keyPress = null;
     carry = 0;
     previous = performance.now();
@@ -118,6 +122,7 @@ async function start() {
   window.addEventListener("resize", resize);
   window.addEventListener("blur", () => {
     pressed.clear();
+    pearlCodeIndex = 0;
     pointer = pointerPress = keyPress = null;
   });
   canvas.addEventListener("blur", () => { keyPress = null; });
@@ -149,6 +154,18 @@ async function start() {
   });
   window.addEventListener("keydown", event => {
     const name = key(event);
+    if (round.mode === "play" && !event.repeat && name !== "Shift" && name !== "CapsLock") {
+      if (event.timeStamp - pearlCodeStarted > 10_000 || name !== pearlCode[pearlCodeIndex]) {
+        pearlCodeIndex = 0;
+      }
+      if (name === pearlCode[pearlCodeIndex]) {
+        if (pearlCodeIndex === 0) pearlCodeStarted = event.timeStamp;
+        if (++pearlCodeIndex === pearlCode.length) {
+          round.pearls += 100;
+          pearlCodeIndex = 0;
+        }
+      }
+    }
     if (name === "Enter" && (round.mode === "dialogue" || isShopReward(round))) {
       event.preventDefault();
       if (event.repeat) return;
