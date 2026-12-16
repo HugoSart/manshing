@@ -18,9 +18,7 @@ Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), wi
 │       ┌──────────────────────────────────────────────┐       │
 │       │         [Fish icon] MANSHING                 │       │
 │       │                     The Revenge              │       │
-│       │      You're fish and you got tired           │       │
-│       │          of eating fake food.                │       │
-│       │   Now it's your time to get revenge!         │       │
+│       │                                              │       │
 │       │                    [ Play ]                  │       │
 │       │                                              │       │
 │       │ WASD / ↑ ↓ ← →   Swim                       │       │
@@ -32,7 +30,7 @@ Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), wi
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside the title and subtitle. Center the three premise lines above the 88 × 24 Play button, followed by five single-line legend rows. Align input tokens and actions in two columns. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
+Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside the title and subtitle. Center the 88 × 24 Play button below the title block, followed by five single-line legend rows. Align input tokens and actions in two columns. Give Play initial focus. Activating Play replaces the menu with the fixed playfield.
 
 ### Playfield
 
