@@ -6,7 +6,7 @@
 
 Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally using nearest-neighbor sampling. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
 
-Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), with a 144 × 32 opaque plate. Give the balance and bait separate cells with a 1 px divider. The balance reads as a pearl icon and a right-aligned count. The other cell shows the equipped bait silhouette and name. The HUD remains visible during the shop and ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
+Keep screen panels inside an 8 px safe margin. The HUD is fixed at (328, 12), with a 144 × 32 opaque plate. Give the balance and bait separate cells with a 1 px divider. The balance reads as a pearl icon and a right-aligned count. The other cell shows the equipped bait silhouette and name, followed by the Manshing Line icon after confirmation. The HUD remains visible during dialogue, the reward, purchases, and ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
 
 ## Annotated wireframes
 
@@ -59,7 +59,7 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 │                                      [          │           ] │
 │             ┌──────────────────────────────────┐             │
 │             │ Shop                  Q · Close  │             │
-│             │ Shopkeeper dialogue              │             │
+│             │                                  │             │
 │             │ [icon] Equipped · Hamburguer     │             │
 │             │ [icon] Sneaker            [Buy]  │             │
 │             │        pearl 12                  │             │
@@ -71,7 +71,7 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an even Ink scrim to the scene behind the opaque panel and draw the HUD above the scrim. Give the header, dialogue, equipped bait, and two item rows fixed slots. Keep the bay and shop recognizable at the right and lower edges. Constrain purchase clicks to the corresponding button bounds.
+Center the 256 × 140 shop panel at (112, 65) above the frozen scene. Apply an even Ink scrim to the scene behind the opaque panel and draw the HUD above the scrim. Give the purchase panel fixed slots for the header, equipped bait, and two item rows. Keep the bay and shop recognizable at the right and lower edges. Constrain purchase clicks to the corresponding button bounds.
 
 ### Balloon ascent and win
 
@@ -97,8 +97,8 @@ Place the reel cue first, then timed results or payout, then action prompts. Sup
 
 | State or trigger | Cue and placement | Dismissal or transition |
 | --- | --- | --- |
-| Valid aim while idle and empty-handed | Open 9 × 9 reticle at the cursor on castable sand. Ink edge and Foam center marks. | Leave valid ground or start a cast, carry, shop, or ascent. |
-| Invalid aim while idle and empty-handed | Slashed 9 × 9 reticle over non-sand inside the playfield. Coral accent with an Ink edge and Foam slash. | Return to sand, leave the canvas, or leave idle aim. |
+| Valid aim with the Manshing Line while idle and empty-handed | Open 9 × 9 reticle at the cursor on castable sand. Ink edge and Foam center marks. | Leave valid ground or start a cast, carry, shop, or ascent. |
+| Invalid aim with the Manshing Line while idle and empty-handed | Slashed 9 × 9 reticle over non-sand inside the playfield. Coral accent with an Ink edge and Foam slash. | Return to sand, leave the canvas, or leave idle aim. |
 | Cast preview on valid sand | Short dotted segment approaching the reticle from the fish side, with light and dark pixels. Leave a gap around the reticle and the nearest face or hand. | Hide with the valid reticle. |
 | Active cast | Draw a 1 px line core from mouth to bait with contrast against the local scene. Keep it slack during travel, the 2-second rest, and the chosen walker's approach. Keep the bait silhouette visible. Early clicks leave this state active. | Straighten the line on tug. Retract on no candidate, failure, or successful reel. Restore aim when idle and eligible. |
 | Tug opens the 1.25-second reel window | Bob an outlined Amber exclamation mark beside the bait and reaching hand. Put `Click to reel` and a 48 × 4 timer there on one Ink plate. Start full on the tug ping. Shrink fill from right to left in proportion to remaining gameplay time while the track stays visible. | A fresh click resolves the attempt, or the empty timer resolves to Too late. Remove the mark, timer, and prompt on resolution. |
@@ -115,9 +115,11 @@ Pause world cue clocks with the playfield. Hide contextual labels and target mar
 
 ## Shop interaction and states
 
-Q opens the panel inside the counter's interaction zone. The fish holds position while the panel is open, so Q closes it from the same zone. Pause movement, catches, arrivals, active casts, and gameplay timers. Route pointer clicks exclusively to the panel. Consume each opening, closing, or purchase action once and require a fresh click for any subsequent cast or reel.
+Q opens the introduction or purchase panel inside the counter's interaction zone. The fish holds position while either is open, so Q closes it from the same zone. Pause movement, catches, arrivals, active casts, and gameplay timers during the introduction, reward, and purchases. Route pointer clicks exclusively to enabled purchase buttons while shopping. Require a fresh click for any subsequent cast or reel.
 
-On the first shop opening each round, reveal the shopkeeper's dialogue letter by letter with a short text sound. Closing the panel stops the reveal and sound. Every later opening displays the full line immediately.
+While the introduction is pending, bob a yellow exclamation mark above the counter during play and hide all aim marks. The dialogue uses the shop frame and scrim, with each of the six entries wrapped to the full text area and `Enter · Continue` at the bottom. Reveal each entry letter by letter with the existing short text sound. Q stops the sound and closes the conversation. Reopening resumes the same entry and reveal progress. A fresh Enter finishes the current entry or, once it is complete, advances to the next.
+
+Advancing past the sixth entry opens a centered item reveal with the animated Manshing Line and an Enter prompt. A separate Enter press confirms the reward and returns to play. At confirmation, remove the shop marker, add the line icon to the right end of the HUD, and display `Objective: Go to the clouds` and `Buy the Balloon` in a plate below the HUD during play. Reserve that plate when placing contextual prompts. Later Q interactions open the purchase panel directly. Buying the balloon clears the objective, and starting a new round restores the introduction and casting lock.
 
 Each item row contains a 16 × 16 icon, an item name, the pearl icon with the full price, and a 64 × 24 action button. Show the equipped bait by name and icon in the panel. Keep the balloon in its own fixed row throughout the round.
 
@@ -158,4 +160,4 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Sale payout and bubble pop | 16 × 16 pearl slot beside one 10 px text line, pop within catch bounds | +4, +8, +16. Pop on impact and register stamp, then raise the payout 12 px. |
 | Balloon ascent feedback | 18 × 23 world balloon, 1 px tether, 2–4 px bubbles | Wobble at equip, underwater bubble trail, above-water tail flop, then reveal OK after exit. |
 
-Review the scene at 1×, 2×, and in one below-native fit. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after both upgrade thresholds and the balloon threshold. Confirm the reel timer resumes from the same point after closing the shop.
+Review the shop marker, longest dialogue entry and Enter prompt, centered reward, objective, and line icon at 900 × 500, 960 × 540, and 400 × 240. At 1× also check grayscale, overlapping cues near the shoreline and bay, and the shop immediately before and after both upgrade thresholds and the balloon threshold. Confirm the reel timer resumes from the same point after closing the shop.

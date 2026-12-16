@@ -8,7 +8,9 @@ Manshing is a single-player, 2D pixel-art browser game played on a fixed side-vi
 
 ## Round flow
 
-On the first cast, the player can see a beachgoer on the sand, the shop under the water, and the Hamburguer in the bait slot. Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. The shop shows the next upgrade and the 500-pearl balloon from the start, so the player can decide whether to spend pearls on better payouts or save directly for the win.
+The fish starts with the Hamburguer equipped and casting locked. A floating yellow exclamation mark guides the player to the underwater shop. Press Q near the counter to meet the shopkeeper, advance through six entries with Enter, and confirm the Manshing Line reward with a separate Enter press. Confirmation unlocks casting and starts the **Go to the clouds** objective with the task **Buy the Balloon**.
+
+Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. After the introduction, Q opens the purchase panel directly. The player can buy the next bait upgrade for better payouts or save for the 500-pearl balloon.
 
 The player swims freely between the casting area, the seafloor, and the shop. A missed cast costs time. Pearls and catches already on the seabed stay available, and the round continues until the player buys the balloon.
 
@@ -17,7 +19,7 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 - Far left above water: a short road and parking area. Motorcycles and cars stop there. Helicopters arrive above it, lower briefly, and drop off a passenger at the same entrance.
 - Upper left: a walkable stretch of beach between the parking area and the shoreline. Only the sand accepts casts.
 - Right and lower half: one connected swimming area with a continuous, reachable ocean floor. Keep the catch landing area near the middle and the shop at the bottom right. The shop has an open drop bay with a visibly marked floor.
-- Top right: pearl balance and equipped bait name and icon. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
+- Top right has the pearl balance, equipped bait, and confirmed Manshing Line icon. The active objective appears below the HUD on the right during play. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
 
 | Input | Action |
 | --- | --- |
@@ -25,11 +27,12 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 | Mouse | Aim at the sand. Show a reticle and a short cast preview over valid ground. |
 | Left click | Cast at a valid target when idle. Click again during the tug prompt to reel in. |
 | E | Grab the nearest settled catch in reach or drop the one you are carrying. Show the relevant prompt. |
-| Q | Open or close the shop panel while within the counter's interaction zone. Click the purchase button in the panel. |
+| Q | At the counter, open or close the introduction or purchase panel. Closing the introduction preserves the current entry and reveal progress. |
+| Enter | Finish typing the current entry or advance a completed entry. Confirm the item reveal with a separate press. |
 
 ## Cast and catch
 
-1. The fish casts one reusable bait on a line to the mouse target. Allow only one active line. While the fish carries a human, casting is unavailable.
+1. After confirming the Manshing Line reward, the fish casts one reusable bait on a line to the mouse target. Allow only one active line. While the fish carries a human, casting is unavailable.
 2. After the bait has rested for **2 seconds**, pick the closest walker whose tier is at most the launch bait's tier, using horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If no compatible walker is available, retract the bait quietly and return to idle.
 3. The chosen beachgoer walks to the bait, reaches for it, and opens a **1.25-second** reel window. Show a bobbing exclamation mark, a shrinking timer, a taut line, and the prompt **Click to reel**. The player can continue to swim during the cast. Early clicks leave the cast active.
 4. A fresh click in the window succeeds. A reel within the first **0.30 gameplay seconds** is a critical catch, with a brief animated **Critical Catch** popup, a celebratory chime, and double the normal sale payout. An expired window shows **Too late**, returns the human to wandering, and retracts the bait.
@@ -62,7 +65,7 @@ Use pearls as the single spendable currency.
 
 ## Ending and restart
 
-Buying the balloon deducts 500 pearls and closes the panel. The fish immediately equips it, drifts upward through the waterline, and floats through the sky until the whole sprite leaves the screen. Use about **3 seconds** of ascent, with a rising bubble trail below water and a floppy tail above it. Lock play inputs and pause catches and arrivals during the sequence. Show a win screen with **OK** after the fish disappears. OK returns to the main menu. Play starts a fresh round with the Hamburguer, zero pearls, and a clean set of actors, timers, and effects.
+Buying the balloon deducts 500 pearls, clears the objective, and closes the panel. The fish immediately equips it, drifts upward through the waterline, and floats through the sky until the whole sprite leaves the screen. Use about **3 seconds** of ascent, with a rising bubble trail below water and a floppy tail above it. Lock play inputs and pause catches and arrivals during the sequence. Show a win screen with **OK** after the fish disappears. OK returns to the main menu. Play starts a fresh round with the Hamburguer, zero pearls, locked casting, the shop marker, and a clean set of actors, timers, and effects.
 
 ## Visual design and animation
 
