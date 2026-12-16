@@ -4,6 +4,7 @@ The PNGs are original 1× production art. [The atlas](atlas.json) gives each fil
 
 ## Draw and animate
 
+- [The 32 × 32 fish icon](ui/ui_icon_fish.png) is a standalone square mark drawn at native size in the main menu.
 - Load each PNG as one horizontal strip of equal-sized cells. Frame zero is leftmost. Pivot and socket coordinates are local to each cell. A null frame duration means the state machine holds that pose. The bubble strip contains sizes to choose from rather than consecutive animation frames.
 - Draw `scene` layers in terrain order. Draw the shop back below the keeper and its front and register above the keeper's base. Place characters and vehicles by their terrain contact sockets. The bay marker shares the sale floor's logical coordinates.
 - Select one beachgoer body/skin suffix, such as `b2_s1`, and one clip. Composite matching strips in this order: body, bikini or shorts, front arm, then tier accessories. Tier 1 uses the outfit with no accessory layer. All layers can mirror together. The settled strip already has a floor-rest pose. Use the ground socket to register it after the bounce, and the tow socket for carry.
