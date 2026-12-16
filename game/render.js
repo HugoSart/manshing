@@ -1,12 +1,31 @@
 import { clamp, inside } from "./geometry.js";
-import { BAITS, REEL, STEP_OUT, baitPosition, nearestCatch, vehicleApproach } from "./round.js";
-import { baitAsset, citizenAsset, citizenLayers, drawing, fishPose, riderAsset } from "./art.js";
+import { BAITS, BALLOON_PRICE, REEL, STEP_OUT, UPGRADE_PRICES, baitPosition, nearestCatch, vehicleApproach } from "./round.js";
+import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
 const HUD = [328, 12, 144, 32];
 const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
+const playButton = { id: "play", bounds: [196, 96, 88, 24], caption: "Play" };
+const okButton = { id: "ok", bounds: [196, 137, 88, 24], caption: "OK" };
+const legend = [
+  ["WASD / ↑ ↓ ← →", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
+  ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
+];
+
+export function panelButtons(round) {
+  if (round.mode === "menu") return [playButton];
+  if (round.mode === "win") return [okButton];
+  if (round.mode !== "shop") return [];
+  const purchase = (id, y, price) => ({
+    id, bounds: [292, y, 64, 24], price, disabled: round.pearls < price,
+    caption: round.pearls < price ? "Need " + (price - round.pearls) : "Buy",
+  });
+  const balloon = purchase("balloon", 153, BALLOON_PRICE);
+  return round.tier === 3 ? [balloon] :
+    [purchase("upgrade", 117, UPGRADE_PRICES[round.tier - 1]), balloon];
+}
 
 export function worldRenderer(canvas, art, scene) {
   const { assets } = art.atlas;
@@ -15,6 +34,45 @@ export function worldRenderer(canvas, art, scene) {
   const terrain = ["scene_backdrop", "terrain_beach", "terrain_waterline", "terrain_seabed",
     "scene_depth_clusters", "shop_storefront_back"];
   const sides = new Map();
+  const muted = "#AABAC6";
+
+  function centered(value, x, y, size = 7, color = foam) {
+    text(value, x - Math.floor(measure(value, size) / 2), y, color, size);
+  }
+
+  function button({ id, bounds: [x, y, w, h], caption, price, disabled }, pointer, focused, held) {
+    const name = "ui/ui_button_" + w;
+    const hover = inside(pointer, [x, y, w, h]);
+    const pressed = id === held && (hover || (focused && !price));
+    const state = disabled ? "disabled" : pressed ? "pressed" :
+      focused && !price ? "focus" : hover ? "hover" : price ? "buy" : "rest";
+    sprite(name, x, y, assets[name].states.indexOf(state));
+    centered(caption, x + w / 2, y + 8 + Number(state === "pressed"), 7, disabled ? muted : foam);
+  }
+
+  function ascent({ fish, ascent: age }) {
+    const at = t => (fish.y + 16) * (1 - clamp((t - 0.18) / 2.82, 0, 1)) - 16;
+    const y = at(age);
+    const x = fish.x + Math.sin(age * 7) * Math.min(4, age * 30);
+    for (let i = 1; i <= 5; i++) {
+      const born = (Math.floor(age / 0.11) - i) * 0.11;
+      const depth = at(born);
+      const bubbleY = depth + 8 - (age - born) * 22;
+      if (born >= 0 && depth >= scene.water && bubbleY > scene.water + 2) {
+        sprite("fx/fx_bubble", fish.x + Math.sin(born * 35) * 8, bubbleY, i % 3);
+      }
+    }
+    const name = y >= scene.water ? fishSwim : fishAir;
+    const frame = frameAt(name, age);
+    const { pivot, sockets } = assets[name];
+    const [sx, sy] = sockets[frame].balloon;
+    const anchor = { x: x + (sx - pivot[0]) * fish.facing, y: y + sy - pivot[1] };
+    const knot = { x: x + Math.sin(age * 28) * 5 * Math.exp(-age * 4), y: y - 27 };
+    line(anchor, knot, foam);
+    sprite("props/item_balloon", knot.x, knot.y, 0, 1, Math.sin(age * 28) * 0.3 * Math.exp(-age * 4),
+      assets["props/item_balloon"].sockets[0].tether);
+    sprite(name, x, y, frame, fish.facing);
+  }
 
   function actor(body, clip, age, x, y, facing, angle = 0, socket) {
     const name = citizenAsset("body", clip, body.appearance);
@@ -117,12 +175,13 @@ export function worldRenderer(canvas, art, scene) {
     text("Tier " + tier, 401, 29);
   }
 
-  function worldEffects(round, used) {
+  function worldEffects(round, used, playable) {
     for (const e of round.effects) {
       const age = round.time - e.start;
       if (e.kind === "sale") {
         const pop = "fx/fx_sale_pop_burst";
         if (age < 0.2) sprite(pop, e.x, e.y, frameAt(pop, age));
+        if (!playable) continue;
         const y = e.y - 14 - age * 12 / 0.8;
         const value = "+" + e.payout;
         const bounds = [Math.round(e.x - 12), Math.round(y - 3), 14 + measure(value), 14];
@@ -137,13 +196,28 @@ export function worldRenderer(canvas, art, scene) {
     }
   }
 
-  return function render(round, pointer) {
+  return function render(round, pointer, focused, held) {
+    for (const layer of terrain) drawOrigin("scene/" + layer);
+    if (round.mode === "menu") {
+      drawOrigin("scene/shop_storefront_front");
+      drawOrigin("ui/ui_panel_menu");
+      centered("MANSHING", 240, 72, 14);
+      button(playButton, pointer, focused, held);
+      legend.forEach(([input, action], i) => {
+        const y = 128 + 14 * i;
+        const width = Math.max(12, measure(input) + 8);
+        panel("ui/ui_keycap", 136, y, width);
+        centered(input, 136 + width / 2, y + 2);
+        text(action, 228, y + 2);
+      });
+      sides.clear();
+      return;
+    }
     const { fish, cast, time, carried } = round;
     const pose = fishPose(assets, round);
     const playable = round.mode === "play";
     const fishBounds = box(fish.x, fish.y, 28, 20);
     const used = [HUD, fishBounds, scene.bay];
-    for (const layer of terrain) drawOrigin("scene/" + layer);
 
     const stamping = time - round.stamp < 0.24;
     const keeper = "actors/fish_shopkeeper_" + (stamping ? "stamp" : "idle");
@@ -159,7 +233,7 @@ export function worldRenderer(canvas, art, scene) {
         citizen.facing, 0, "ground");
       used.push(box(citizen.x + citizen.facing * 2, scene.sandY - 22, 23, 26));
     }
-    if (cast && round.mode !== "ascent") {
+    if (cast) {
       const bait = baitPosition(round, pose.mouth);
       const name = baitAsset(cast.tier);
       const { ground, line: tie } = assets[name].sockets[0];
@@ -187,7 +261,7 @@ export function worldRenderer(canvas, art, scene) {
         const { pivot: [px, py], sockets: [{ tow: [tx, ty] }] } =
           assets[citizenAsset("body", "carry", body.appearance)];
         const tow = { x: body.x + (tx - px) * fish.facing, y: body.y + ty - py };
-        line(pose.tow, tow, foam, true);
+        if (round.mode === "play" || round.mode === "shop") line(pose.tow, tow, foam, true);
         actor(body, "carry", age, body.x, body.y, fish.facing);
         used.push(box(body.x, body.y, 24, 32));
       } else {
@@ -197,7 +271,8 @@ export function worldRenderer(canvas, art, scene) {
       }
     }
     drawOrigin("scene/shop_bay_marker");
-    sprite(pose.name, fish.x, fish.y, pose.frame, fish.facing);
+    if (round.mode === "ascent") ascent(round);
+    else if (round.mode !== "win") sprite(pose.name, fish.x, fish.y, pose.frame, fish.facing);
 
     if (playable && pointer && !cast && !carried) {
       const valid = inside(pointer, scene.sand);
@@ -223,7 +298,7 @@ export function worldRenderer(canvas, art, scene) {
       label(used, "reel", box(cast.x, cast.y - 7, 22, 18), "Click to reel", { reel: 1 - age / REEL });
     }
 
-    worldEffects(round, used);
+    worldEffects(round, used, playable);
     if (playable) {
       for (const e of round.effects) {
         if (!e.label) continue;
@@ -262,12 +337,19 @@ export function worldRenderer(canvas, art, scene) {
         sprite(baitAsset(round.tier + 1), 133, 125);
         text(BAITS[round.tier] + " · Tier " + (round.tier + 1), 148, 116);
         sprite("props/item_pearl", 152, 132);
-        text(round.tier === 1 ? "12" : "24", 160, 129, pearl);
+        const price = UPGRADE_PRICES[round.tier - 1];
+        text(String(price), 160, 129, round.pearls < price ? muted : pearl);
       } else text("Max bait tier", 124, 122);
-      sprite("props/item_balloon", 133, 170);
+      sprite("ui/ui_icon_balloon", 133, 165);
       text("Balloon", 148, 152);
       sprite("props/item_pearl", 152, 168);
-      text("100", 160, 165, pearl);
+      text(String(BALLOON_PRICE), 160, 165, round.pearls < BALLOON_PRICE ? muted : pearl);
+      for (const action of panelButtons(round)) button(action, pointer, focused, held);
+    } else if (round.mode === "win") {
+      drawOrigin("ui/ui_panel_win");
+      centered("You escaped!", 240, 113, 9);
+      button(okButton, pointer, focused, held);
+      return;
     }
     hud(round);
   };

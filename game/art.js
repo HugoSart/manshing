@@ -2,6 +2,7 @@ import { BAITS } from "./round.js";
 
 export const fishSwim = "actors/fish_player_swim";
 export const fishTug = "actors/fish_player_tug";
+export const fishAir = "actors/fish_player_air_flop";
 export const citizenAsset = (layer, clip, appearance) =>
   "beachgoers/beachgoer_" + layer + "_" + appearance + "_" + clip;
 export const baitAsset = tier => "props/bait_" + BAITS[tier - 1].toLowerCase();
@@ -21,7 +22,7 @@ export async function loadArt() {
   if (!response.ok) throw new Error("Atlas HTTP " + response.status);
   const atlas = await response.json();
   const names = Object.keys(atlas.assets).filter(name => /^(scene|props|fx|beachgoers|vehicles)\//.test(name)
-    || /^(actors\/fish_(player_(swim|tug)|shopkeeper_(idle|stamp))|ui\/ui_(hud|font_[79]|prompt_chip(_coral)?|reel_(marker|timer|prompt)|aim_reticle|cast_preview|grab_corners|panel_shop|shop_scrim))$/.test(name));
+    || name.startsWith("ui/") || /^(actors\/fish_(player_(swim|tug|air_flop)|shopkeeper_(idle|stamp)))$/.test(name));
   const images = {};
   await Promise.all(names.map(async name => {
     const image = new Image();

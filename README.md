@@ -1,30 +1,45 @@
 # Manshing
 
-Play the first cast, catch, and sale in a desktop browser. From the repository root, serve the game and its committed art with Python 3.
+From the repository root, serve the game and its committed art with Python 3.
 
 ```powershell
 py -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). On systems without the Windows Python launcher, use `python3` in place of `py`. Reload for a fresh round.
+Use `python3` in place of `py` on systems without the Windows launcher. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a desktop browser with sound enabled. After escaping, choose **OK**, then **Play** to start a fresh round.
 
-## Play and verify
+## Verify a full round
 
-Use the browser's responsive viewport tool at 100% page zoom. Repeat the sequence at each size.
+Set browser zoom to 100%. Use these viewport sizes to check the same layout and logical hit regions at each scale.
 
 | Viewport | Displayed scene |
 | --- | --- |
-| 900 × 500 | Centered 480 × 270 scene at 1× |
-| 960 × 540 | 960 × 540 scene at 2× |
-| 400 × 240 | Centered 400 × 225 below-native fit |
+| 900 × 500 | Centered 480 × 270 at 1× |
+| 960 × 540 | 960 × 540 at 2× |
+| 400 × 240 | Centered 400 × 225 below native |
 
-1. Check that the whole scene fits and the HUD starts at **0 pearls** with **Record / Tier 1**. Click any surrounding bars, then click the road or water. The bars show no game response and non-sand inside the scene shows the slashed reticle.
-2. Click the narrow top edge of the exposed sand near the middle of the beach. Keep the button held through the ping and reel countdown. The attempt should time out with **Too late**. Release and cast again. Click once early, then click again when **Click to reel** and the timer appear.
-3. Watch the beachgoer spin over the shoreline, splash, slow down in the water, bounce, and settle. Watch for new passengers from the motorcycle, car, and helicopter. Aim closest to a walker with glasses or a watch and chain to see the required-tier prompt when reeling with the record.
-4. Swim toward the catch with WASD, then try the arrow keys. Use two directions together to swim diagonally. When the corner markers and **E · Grab** appear, press E. Click while towing to see **Drop catch to cast**. Press E outside the marked bay. Wait for **E · Grab** to return and check that the balance is still zero.
-5. Recover the catch and swim right until the **catch** is over the amber stripe and the prompt says **E · Drop in bay**. The balance should still be zero while towing. Near the counter, Q opens the shop preview and pauses the scene. Q closes it. Drop the catch. On impact the register stamps, bubbles pop, **+4** floats up, and the HUD shows **4**. Wait for the effects to clear and check the balance stays at **4**.
+1. Check the control legend and focus border on **Play**. Click just outside the button, then activate it by click or focused Enter or Space. Start a stopwatch on activation. The HUD starts at zero pearls with Record / Tier 1, and one Tier 1 walker is present. Bars ignore clicks.
+2. Click the exposed sand to cast near a Tier 1 walker. Lead the moving target because the bait rests for two seconds before selecting the nearest available walker. On the ping and **Click to reel** prompt, click again within the timer. Once the catch settles, swim within reach, use E to grab it, tow it over the amber floor stripe, and use E to drop it. A Tier 1 sale earns four pearls once on impact.
+3. Q opens the shop only near the counter. Cast from that position and press Q during the tug. Wait more than 1.25 seconds, click the playfield outside the panel, and try to swim and grab. Close with Q. The timer should retain its remaining time, and the cast should only reel on a fresh gameplay click.
+4. For the upgrade route, sell three Tier 1 citizens for 12 pearls and click **Buy** on the Sneaker row. Check that the balance drops by 12, the panel stays open, and both the panel and HUD show Tier 2. Target car passengers and sell three at eight pearls each. Buy the Briefcase for 24. Before reaching each threshold, check the full price and disabled **Need N** action. Click just outside each button before clicking inside. Tier 3 shows **Max bait tier** with no upgrade button. A cast paused during a purchase still uses the bait tier it started with.
+5. Sell Tier 3 citizens for 16 pearls each and fill out the rest of the balance with any tier. For the direct-saving route, skip both upgrades and sell 25 Tier 1 citizens for exactly 100 pearls. Buy the Balloon once. Check the 100-pearl deduction, squeak and wobble, underwater bubbles, tail flop above water, fixed camera, and suspended world and input. The victory panel appears after the whole assembly clears the screen, roughly three seconds after purchase.
+6. Stop the stopwatch at **You escaped!**. Record the route, elapsed time, sales by tier, and missed casts. Check the focus border and click or use Enter or Space on **OK**. The next **Play** starts with zero pearls, a Record, one Tier 1 walker, and fresh inputs, actors, effects, and timers. Repeat the button and focus checks at all three sizes.
 
-With browser sound enabled, listen for the tug ping, entry splash and register chime. The shop preview pauses the playfield and displays prices. Purchases, the menu and the ending belong to later work.
+## Timing against the four-to-six-minute target
+
+The seeded simulation on the combined shop and PR #8 arrivals code earned pearls through casts, swimming and sales at runtime speeds, with a 0.38-second reel reaction and brief action pauses. The times below include shop pauses and the ascent.
+
+| Simulation route | Play to victory | Sales and misses | Design target |
+| --- | --- | --- | --- |
+| Buy both upgrades, then the balloon | 2:30 | Five sales of each tier, no missed casts | 1:30 below the lower bound |
+| Keep the Record and save directly | 4:39 | 25 Tier 1 sales, nine missed casts | Within target |
+
+The real-time browser trials opened the normal HTTP entry point in Edge. Each started a fresh round with the game's normal random arrivals. The script sent mouse and keyboard events, observed the game state to time reactions, and earned every pearl through catch sales. The elapsed wall time runs from Play activation to the victory panel, including the shop and roughly 3.05 seconds of ascent. These are scripted browser measurements. First-time human timing remains unmeasured.
+
+| Browser route | Play to victory | Sales and misses | Design target |
+| --- | --- | --- | --- |
+| First round at 1×, both upgrades then balloon | 2:17 | Seven Tier 1, four Tier 2, five Tier 3, no missed casts | 1:43 below the lower bound |
+| First round at 2×, Record only | 3:41 | 25 Tier 1 sales, two missed casts | 0:19 below the lower bound |
 
 ## Runtime checks
 
@@ -35,4 +50,4 @@ node --test --test-isolation=none game/round.test.mjs
 git diff --check
 ```
 
-The tests cover viewport mapping, water movement, cast timing and target selection, arrival weights and guarantees, the land cap, walker timeout, shared art registration, and one payout per tier. The simulation advances only in `play` mode. The shared round exposes the equipped tier on `round.tier` for the next gameplay update.
+The suite covers viewport mapping, casting and sales, shop pause and exact thresholds, the escape clock and fresh round state, and the arrivals branch's tier guarantee, citizen art identity, and payouts.
