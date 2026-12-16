@@ -487,7 +487,7 @@ GLYPHS = {
     "s": "00000f100e011e", "t": "08081e08080906", "u": "0000111111110f",
     "v": "00001111110a04", "w": "0000111115150a", "x": "0000110a040a11",
     "y": "000011110f010e", "z": "00001f0204081f",
-    ",": "00000000000408",
+    ",": "00000000000408", "$": "040f140e051e04",
 }
 
 
@@ -620,7 +620,7 @@ if __name__ == "__main__":
             "prompt_leader_width": 1,
             "cast_line_core_width": 1,
             "balloon_tether_width": 1,
-            "payout": {"distance_px": 12, "duration_ms": 800, "values": [4, 8, 16]},
+            "payout": {"distance_px": 12, "duration_ms": 800, "values": [4, 8, 16, 32]},
             "shop_rows": {"icon_box": [16, 16], "button_size": [64, 24]},
         },
     }

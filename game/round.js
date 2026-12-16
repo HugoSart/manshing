@@ -11,6 +11,7 @@ export const SHOP_DIALOGUE = [
 ];
 const shopMessage = SHOP_DIALOGUE.join(" ");
 export const REEL = 1.25;
+const CRITICAL_REEL = 0.30;
 const TRAVEL = 0.32;
 const RETRACT = 0.22;
 const GRAVITY = 420;
@@ -82,14 +83,14 @@ export function baitPosition({ cast, time }, mouth) {
   return cast;
 }
 
-function fail(round, label) {
+function fail(round) {
   const cast = round.cast;
   phase(round, cast.citizen, "slip");
-  effect(round, "failure", cast.x, cast.y, 1, { label });
+  effect(round, "failure", cast.x, cast.y, 1, { label: "Too late" });
   phase(round, cast, "retract");
 }
 
-export function castClick(round, scene, point, mouth) {
+export function castClick(round, scene, point, mouth, sound) {
   if (round.mode !== "play" || !point) return;
   if (round.carried) {
     round.effects = round.effects.filter(e => e.kind !== "blocked");
@@ -105,8 +106,9 @@ export function castClick(round, scene, point, mouth) {
     return;
   }
   if (cast.state !== "tug") return;
-  if (round.time - cast.since >= REEL) return fail(round, "Too late");
-  if (cast.tier < cast.citizen.tier) return fail(round, "Requires Tier " + cast.citizen.tier);
+  const elapsed = round.time - cast.since;
+  if (elapsed >= REEL) return fail(round);
+  const critical = elapsed <= CRITICAL_REEL + EPSILON;
 
   const { citizen } = cast;
   round.citizens = round.citizens.filter(walker => walker !== citizen);
@@ -115,12 +117,16 @@ export function castClick(round, scene, point, mouth) {
   // Target a fixed water entry so all accepted casts land near mid-floor.
   const airTime = (-vy + Math.sqrt(vy ** 2 + 2 * GRAVITY * (scene.water - y))) / GRAVITY;
   round.catches.push({
-    tier: citizen.tier, appearance: citizen.appearance, outfit: citizen.outfit,
+    tier: citizen.tier, critical, appearance: citizen.appearance, outfit: citizen.outfit,
     facing: citizen.facing, x: citizen.x, y, vy, vx: (303 - citizen.x) / airTime,
     angle: 0, wet: false, state: "launch", since: round.time,
   });
   round.pull = round.time;
   phase(round, cast, "retract");
+  if (critical) {
+    effect(round, "critical", 0, 0, 1);
+    sound("critical");
+  }
 }
 
 function placeTow({ fish, carried }, scene) {
@@ -158,8 +164,9 @@ function updateCast(round, dt, sound) {
       let best = Infinity;
       // The citizen array preserves arrival order.
       for (const citizen of round.citizens) {
+        if (citizen.state !== "walk" || citizen.tier > cast.tier) continue;
         const distance = Math.abs(citizen.x - cast.x);
-        if (citizen.state === "walk" && distance < best) {
+        if (distance < best) {
           cast.citizen = citizen;
           best = distance;
         }
@@ -187,12 +194,16 @@ function updateCast(round, dt, sound) {
       break;
     }
     case "tug":
-      if (elapsed >= REEL) fail(round, "Too late");
+      if (elapsed >= REEL) fail(round);
       break;
     case "retract":
       if (elapsed >= RETRACT) round.cast = null;
       break;
   }
+}
+
+export function catchPayout(body) {
+  return 2 ** (body.tier + 1) * (body.critical ? 2 : 1);
 }
 
 function updateCatch(round, scene, body, dt, sound, restDepth) {
@@ -224,7 +235,7 @@ function updateCatch(round, scene, body, dt, sound, restDepth) {
   if (body.vy <= 0 || body.y < floor) return true;
   body.y = floor;
   if (state === "released" && scene.inBay(body.x)) {
-    const payout = 2 ** (body.tier + 1);
+    const payout = catchPayout(body);
     round.pearls += payout;
     round.stamp = round.time;
     round.effects = round.effects.filter(e => e.body !== body);

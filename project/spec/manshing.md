@@ -17,7 +17,7 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 - Far left above water: a short road and parking area. Motorcycles and cars stop there. Helicopters arrive above it, lower briefly, and drop off a passenger at the same entrance.
 - Upper left: a walkable stretch of beach between the parking area and the shoreline. Only the sand accepts casts.
 - Right and lower half: one connected swimming area with a continuous, reachable ocean floor. Keep the catch landing area near the middle and the shop at the bottom right. The shop has an open drop bay with a visibly marked floor.
-- Top right: pearl balance and equipped bait icon and tier. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
+- Top right: pearl balance and equipped bait name and icon. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
 
 | Input | Action |
 | --- | --- |
@@ -30,19 +30,19 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 ## Cast and catch
 
 1. The fish casts one reusable bait on a line to the mouse target. Allow only one active line. While the fish carries a human, casting is unavailable.
-2. After the bait has rested for **2 seconds**, pick the closest available beachgoer by horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If nobody is available, retract the bait and return to idle.
+2. After the bait has rested for **2 seconds**, pick the closest walker whose tier is at most the launch bait's tier, using horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If no compatible walker is available, retract the bait quietly and return to idle.
 3. The chosen beachgoer walks to the bait, reaches for it, and opens a **1.25-second** reel window. Show a bobbing exclamation mark, a shrinking timer, a taut line, and the prompt **Click to reel**. The player can continue to swim during the cast. Early clicks leave the cast active.
-4. A fresh click in the window succeeds when bait tier is at least the human's tier. A higher-tier human always slips away from a lower-tier bait, even on a perfectly timed click. Show the required tier in that case. An expired window shows **Too late**. Both failures return the human to wandering and the bait to idle without a charge or reward.
+4. A fresh click in the window succeeds. A reel within the first **0.30 gameplay seconds** is a critical catch, with a brief animated **Critical Catch** popup, a celebratory chime, and double the normal sale payout. An expired window shows **Too late**, returns the human to wandering, and retracts the bait.
 5. On success, the fish snaps the line back. Apply an upward and seaward impulse to send the human into a spinning arc over the shoreline. Gravity brings them down, water entry adds drag and a splash, and the ocean floor stops the fall with a small bounce before settling. Tune the launch to land in the reachable middle of the seafloor. Reset the line so the player can cast again while a previous catch is on the floor.
 
-Beachgoers of all tiers investigate the bait. If a wealthy walker is closest to the record, that walker gets the first shot at it even when a Tier 1 walker is nearby. The approach begins with a double take and a short beeline so the player can see who took interest before the reel prompt. A mismatched catch ends with the walker letting go, straightening up, and resuming their stroll. A successful reel starts with an exaggerated slingshot snap that carries into the human's aerial tumble.
+Higher-tier walkers continue their stroll past lower-tier bait. The selected walker's approach begins with a double take and a short beeline so the player can see who took interest before the reel prompt. A successful reel starts with an exaggerated slingshot snap that carries into the human's aerial tumble.
 
 ## Recover and sell a catch
 
 - A human becomes collectible after settling on the seafloor. Settled catches linger indefinitely and stay where they landed while the fish swims away or collects another one. A dazed blink and a contextual **E · Grab** prompt distinguish a ready catch from a falling one.
 - The fish can carry one human, who trails visibly behind it. When several catches are in range, the prompt highlights the nearest one. Pressing E while carrying releases the current catch. The fish can pick it up again after it settles.
-- Swim over the shop's marked drop bay and release the catch. The floor inside the bay is the point of sale. A catch that lands elsewhere stays on the seabed. A fish swimming through the bay with a catch still in tow keeps carrying it.
-- On a valid impact, the shopkeeper rings up the sale, the catch disappears in a bubble pop, the payout floats up over the floor, and the pearl balance rises. Each catch earns one payout based on the citizen's tier.
+- Tow the catch over the shop's marked drop bay to see **Sell human for $X** and press E to release it. The floor inside the bay is the point of sale. A catch that lands elsewhere stays on the seabed. A fish swimming through the bay with a catch still in tow keeps carrying it.
+- On a valid impact, the shopkeeper rings up the sale, the catch disappears in a bubble pop, the payout floats up over the floor, and the pearl balance rises. Each catch earns one payout based on the citizen's tier. The critical bonus stays with the catch through landing, towing, and recovery.
 
 ## Citizens and bait
 

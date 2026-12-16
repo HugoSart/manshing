@@ -22,7 +22,7 @@ function gameAudio() {
       const now = context.currentTime;
       const text = event === "shopText";
       const notes = event === "tug" ? [1050] : event === "sale" ? [660, 990, 1320] :
-        event === "balloon" ? [540] : text ? [420] : [];
+        event === "critical" ? [523, 659, 784, 1047, 1568] : event === "balloon" ? [540] : text ? [420] : [];
       for (const [index, frequency] of notes.entries()) {
         const start = now + index * 0.055;
         const tone = context.createOscillator();
@@ -127,7 +127,7 @@ async function start() {
     if (!pointer) return;
     audio.unlock();
     if (round.mode === "play") {
-      castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth);
+      castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth, audio.play);
     } else {
       const action = panelButtons(round).find(item => !item.disabled && inside(pointer, item.bounds));
       if (action) pointerPress = { id: action.id, pointerId: event.pointerId };
