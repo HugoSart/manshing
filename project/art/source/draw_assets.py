@@ -431,33 +431,38 @@ def draw_vehicles():
 
 
 def draw_props():
-    record = Cel((12, 10))
-    record.rect((0, 1, 8, 9), CORAL, INK)
-    record.line([(1, 2), (5, 2)], AMBER)
-    record.draw.ellipse((4, 0, 11, 8), "#293345", INK)
-    record.draw.arc((5, 1, 10, 7), 200, 300, "#637587")
-    record.dot((8, 4), FOAM)
+    hamburguer = Cel((15, 11))
+    hamburguer.poly([(0, 8), (14, 8), (13, 10), (1, 10)], "#CC783F", INK)
+    hamburguer.line([(2, 9), (12, 9)], AMBER)
+    hamburguer.rect((0, 5, 14, 8), "#884F3E", INK)
+    hamburguer.line([(1, 7), (13, 7)], CORAL)
+    hamburguer.line([(1, 6), (3, 6), (4, 7), (5, 6), (9, 6), (10, 7), (11, 6), (13, 6)], MINT)
+    hamburguer.poly([(0, 5), (1, 3), (3, 1), (6, 0), (8, 0), (11, 1),
+                     (13, 3), (14, 5)], "#DE914C", INK)
+    hamburguer.line([(2, 4), (4, 2), (6, 1), (8, 1), (10, 2)], AMBER)
+    for seed in [(4, 3), (7, 2), (9, 4), (11, 3)]:
+        hamburguer.dot(seed, FOAM)
     sneaker = Cel((13, 9))
     sneaker.poly([(0, 7), (0, 3), (2, 0), (5, 1), (7, 4), (10, 4),
                   (12, 6), (12, 8), (1, 8)], "#7675A0", INK)
     sneaker.line([(1, 6), (5, 6), (8, 5), (11, 6)], CORAL)
     sneaker.line([(4, 2), (6, 4)], FOAM)
     sneaker.line([(1, 7), (11, 7)], FOAM)
-    cases = []
-    for flash in (False, True):
-        case = Cel((14, 11))
-        case.poly([(1, 5), (3, 1 if flash else 2), (8, 0 if flash else 1),
-                   (12, 3), (12, 7), (1, 7)], "#7A4C44", INK)
-        case.poly([(3, 4), (5, 2), (7, 3), (9, 2), (11, 4), (11, 6),
-                   (2, 7)], FOAM if flash else "#91C897", INK)
-        case.poly([(0, 6), (10, 5), (13, 6), (13, 9), (11, 10), (1, 10)], TIMBER, INK)
-        case.line([(1, 7), (10, 6), (12, 7)], "#BC8158")
-        case.dot((5, 8), AMBER)
-        cases.append(case)
-    export("props", "bait_record", [record], [6, 5], sockets=[{"line": [1, 3], "ground": [6, 9]}])
+    watch = Cel((13, 15))
+    watch.rect((3, 0, 9, 14), "#A76630", INK)
+    for y in (1, 3, 11, 13):
+        watch.line([(4, y), (8, y)], "#D79341")
+        watch.line([(5, y), (7, y)], AMBER)
+    watch.rect((10, 6, 12, 8), "#D79341", INK)
+    watch.dot((11, 7), AMBER)
+    watch.draw.ellipse((1, 2, 11, 12), "#D79341", INK)
+    watch.draw.arc((2, 3, 10, 11), 165, 300, AMBER)
+    watch.draw.ellipse((3, 4, 9, 10), DEEP, INK)
+    watch.dot((6, 9), AMBER)
+    watch.line([(6, 5), (6, 7), (8, 7)], FOAM)
+    export("props", "bait_hamburguer", [hamburguer], [7, 5], sockets=[{"line": [2, 2], "ground": [7, 10]}])
     export("props", "bait_sneaker", [sneaker], [6, 4], sockets=[{"line": [1, 4], "ground": [6, 8]}])
-    export("props", "bait_briefcase", [cases[0]], [7, 9], sockets=[{"line": [5, 8], "ground": [7, 10]}])
-    export("props", "bait_briefcase_cash_flash", cases, [7, 9], [100, None])
+    export("props", "bait_brolex_watch", [watch], [6, 7], sockets=[{"line": [4, 1], "ground": [6, 14]}])
     pearl = Cel((7, 7))
     pearl.draw.ellipse((0, 0, 6, 6), PEARL, "#716687")
     pearl.line([(1, 4), (2, 5), (4, 5)], "#A694CB")
@@ -602,8 +607,8 @@ def draw_ui():
     hud = panel((144, 32))
     hud.line([(46, 4), (46, 27)], "#617789")
     export("ui", "ui_hud", [hud], [0, 0], origin=[328, 12],
-           sockets=[{"pearl_icon": [7, 8], "pearl_count_right": [41, 12], "bait_icon": [52, 8],
-                     "bait_name": [73, 6], "tier_text": [73, 17]}])
+           sockets=[{"pearl_icon": [10, 11], "pearl_count_right": [41, 12], "bait_icon": [59, 15],
+                     "bait_name": [69, 12]}])
     for name, size, origin in (
         ("menu", (272, 204), [104, 33]), ("shop", (256, 140), [112, 65]),
         ("win", (184, 76), [148, 97]),

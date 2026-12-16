@@ -36,7 +36,7 @@ Center a 272 × 204 Ink panel at (104, 33). Place the 32 × 32 fish icon beside 
 
 ```text
 ┌───────────────────────────────────────────────────────────────┐
-│ SKY                                   [ pearl 0 │ Record    ] │
+│ SKY                                   [ pearl 0 │ Hamburguer ] │
 │                                       [         │           ] │
 │ road       walker   [ !  Click to reel ]                     │
 │___P________sand_____[ timer track      ]__                    │
@@ -55,12 +55,12 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 
 ```text
 ┌───────────────────────────────────────────────────────────────┐
-│ Frozen scene                         [ pearl 12 │ Record    ] │
+│ Frozen scene                         [ pearl 12 │ Hamburguer ] │
 │                                      [          │           ] │
 │             ┌──────────────────────────────────┐             │
 │             │ Shop                  Q · Close  │             │
 │             │                                  │             │
-│             │ [icon] Equipped · Record         │             │
+│             │ [icon] Equipped · Hamburguer     │             │
 │             │ [icon] Sneaker            [Buy]  │             │
 │             │        pearl 12                  │             │
 │             │                                  │             │
@@ -87,7 +87,7 @@ Ascent                                Win, after the sprite clears
 └───────────────────────────────┘     └───────────────────────────────┘
 ```
 
-Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates the fresh round with zero pearls, the record, one Tier 1 walker, and fresh timers, actors, and effects.
+Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates the fresh round with zero pearls, the Hamburguer, one Tier 1 walker, and fresh timers, actors, and effects.
 
 ## Contextual feedback
 
@@ -125,12 +125,12 @@ Each item row contains a 16 × 16 icon, an item name, the pearl icon with the fu
 
 | State | Item and price | Button and result |
 | --- | --- | --- |
-| Record equipped | Sneaker, 75 pearls | Below 75, disabled `Need N` shows the shortfall. At 74, it reads `Need 1`. At 75 or more, `Buy` deducts 75 and immediately equips the Sneaker. |
-| Sneaker equipped | Briefcase, 150 pearls | Below 150, disabled `Need N` shows the shortfall. At 149, it reads `Need 1`. At 150 or more, `Buy` deducts 150 and immediately equips the Briefcase. |
-| Briefcase equipped | Show `All bait unlocked` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Briefcase` in the panel. |
+| Hamburguer equipped | Sneaker, 75 pearls | Below 75, disabled `Need N` shows the shortfall. At 74, it reads `Need 1`. At 75 or more, `Buy` deducts 75 and immediately equips the Sneaker. |
+| Sneaker equipped | Brolex Watch, 150 pearls | Below 150, disabled `Need N` shows the shortfall. At 149, it reads `Need 1`. At 150 or more, `Buy` deducts 150 and immediately equips the Brolex Watch. |
+| Brolex Watch equipped | Show `All bait unlocked` in the upgrade slot. | Remove the upgrade button. Keep `Equipped · Brolex Watch` in the panel. |
 | Balloon always available to view | Balloon, 500 pearls | Below 500, disabled `Need N`. At 500 or more, `Buy` deducts 500, closes the panel, and starts ascent. |
 
-For a playthrough using ordinary catches, sell 19 Tier 1 catches (4 pearls each) before buying the Sneaker, then 19 Tier 2 catches (8 each) before buying the Briefcase. The remaining three pearls plus 32 Tier 3 sales (16 each) cover the balloon.
+For a playthrough using ordinary catches, sell 19 Tier 1 catches (4 pearls each) before buying the Sneaker, then 19 Tier 2 catches (8 each) before buying the Brolex Watch. The remaining three pearls plus 32 Tier 3 sales (16 each) cover the balloon.
 
 Refresh equipped tier, balance, and both rows on the purchase frame. Keep the panel open after a bait upgrade. A paused live cast keeps the bait and tier it launched with, including its reel eligibility. The new bait appears on the next cast.
 
@@ -148,7 +148,7 @@ Sizes include visible borders. Build plates and tracks with integer-pixel edges 
 | Asset name | Size | Required variants or motion |
 | --- | --- | --- |
 | Pearl icon | 7 × 7 in 16 × 16 slot | Lilac with Foam gleam. Shared by balance, price, and payout. |
-| Record, sneaker, briefcase icons | 12 × 10, 13 × 9, 14 × 11 in 16 × 16 slots | Native bait silhouettes. Keep the disc and sleeve, sole, and open lid readable. |
+| Hamburguer, Sneaker, Brolex Watch icons | 15 × 11, 13 × 9, 13 × 15 in 16 × 16 slots | Native bait silhouettes. Keep the bun and patty, sole, and watch face and bracelet readable. |
 | Balloon shop icon | 12 × 15 in 16 × 16 slot | Compact Coral envelope with gleam and knot. Use the native 18 × 23 balloon for ascent. |
 | HUD plate and cells | 144 × 32 baseline | Balance, divider, and three equipped bait states. |
 | Menu, shop, and win panel frames | 272 × 204, 256 × 140, 184 × 76 | Shared border treatment. Shop scrim covers 480 × 270. |

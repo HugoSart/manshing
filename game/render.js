@@ -209,8 +209,8 @@ export function worldRenderer(canvas, art, scene) {
     sprite("props/item_pearl", 338 - Math.max(0, width - 27), 23);
     text(value, 369 - width, 24, pearl);
     sprite(baitAsset(tier), 387, 27);
-    text(BAITS[tier - 1], 401, 24);
-    if (hasLine) manshingLine(457, 22);
+    text(BAITS[tier - 1], 397, 28);
+    if (hasLine) manshingLine(457, 15);
   }
 
   function worldEffects(round, used, playable) {
@@ -306,7 +306,8 @@ export function worldRenderer(canvas, art, scene) {
         }
       }
       sprite(name, bait.x, bait.y, 0, 1, 0, ground);
-      used.push(box(bait.x, bait.y - 5, 16, 12));
+      const height = Math.max(12, assets[name].cell[1]);
+      used.push(box(bait.x, bait.y + 1 - height / 2, 16, height));
     }
 
     for (const body of round.catches) {
