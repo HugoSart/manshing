@@ -1,5 +1,7 @@
 # Manshing
 
+![MANSHING: The Revenge. A fed-up mint-green fish reels in a beachgoer with a vinyl record as bait.](project/art/release/cover.png)
+
 From the repository root, serve the game and its committed art with Python 3.
 
 ```powershell
@@ -61,3 +63,9 @@ git diff --check
 ```
 
 The suite covers viewport mapping, casting and sales, shop pause and exact thresholds, the escape clock and fresh round state, and the arrivals branch's tier guarantee, citizen art identity, and payouts.
+
+## Release artwork
+
+- [Cover](project/art/release/cover.png)
+- [Beachgoer takes the bait](project/art/release/beachgoer-takes-bait.png)
+- [Underwater shop pays out pearls](project/art/release/underwater-pearl-payout.png)
