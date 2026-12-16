@@ -35,7 +35,7 @@ function newCitizen(round, x, tier, state) {
 export function freshRound(scene, random = Math.random) {
   const round = {
     mode: "play", time: 0, tier: 1, pearls: 0,
-    hasLine: false, shopEntry: 0, shopReveal: 0,
+    hasLine: false, shopEntry: 0, shopReveal: 0, rewardAge: 0,
     fish: { x: 319, y: scene.water + 31, facing: -1 },
     random, nextArrival: ARRIVAL_INTERVAL, arrival: null,
     observedTier: 1, pendingTier: null, absentRolls: 0, citizens: [],
@@ -341,8 +341,12 @@ export function toggleShop(round, scene) {
   }
 }
 
+export function isShopReward(round) {
+  return round.mode === "lineReward" || round.mode === "baitReward";
+}
+
 export function stepShop(round, elapsed, sound) {
-  if (round.mode === "reward") {
+  if (isShopReward(round)) {
     round.rewardAge += elapsed;
     return;
   }
@@ -355,7 +359,11 @@ export function stepShop(round, elapsed, sound) {
 }
 
 export function advanceShop(round) {
-  if (round.mode === "reward") {
+  if (round.mode === "lineReward") {
+    round.rewardAge = 0;
+    round.mode = "baitReward";
+  } else if (round.mode === "baitReward") {
+    round.rewardAge = 0;
     round.hasLine = true;
     round.mode = "play";
   } else if (round.mode === "dialogue") {
@@ -363,7 +371,7 @@ export function advanceShop(round) {
     if (round.shopReveal < length) round.shopReveal = length;
     else if (round.shopEntry === SHOP_DIALOGUE.length - 1) {
       round.rewardAge = 0;
-      round.mode = "reward";
+      round.mode = "lineReward";
     } else {
       round.shopEntry++;
       round.shopReveal = 0;

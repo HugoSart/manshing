@@ -1,5 +1,5 @@
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
-import { advanceShop, buy, castClick, freshRound, interactCatch, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
+import { advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
 import { menuSubtitle, menuTitle, panelButtons, worldRenderer } from "./render.js";
 
@@ -106,6 +106,7 @@ async function start() {
     const [width, height] = viewport(innerWidth, innerHeight, scene.width, scene.height);
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
+    canvas.style.imageRendering = width < scene.width ? "auto" : "pixelated";
     pointer = pointerPress = null;
   }
   function map(event) {
@@ -148,7 +149,7 @@ async function start() {
   });
   window.addEventListener("keydown", event => {
     const name = key(event);
-    if (name === "Enter" && (round.mode === "dialogue" || round.mode === "reward")) {
+    if (name === "Enter" && (round.mode === "dialogue" || isShopReward(round))) {
       event.preventDefault();
       if (event.repeat) return;
       audio.unlock();
