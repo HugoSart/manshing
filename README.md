@@ -2,6 +2,10 @@
 
 ![MANSHING: The Revenge. A fed-up mint-green fish reels in a beachgoer with a vinyl record as bait.](project/art/release/cover.png)
 
+[Play now on the browser!](https://hugosart.github.io/manshing/)
+
+## Run locally
+
 From the repository root, serve the game and its committed art with Python 3.
 
 ```powershell
