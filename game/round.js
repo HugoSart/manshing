@@ -4,12 +4,13 @@ export const BAITS = ["Record", "Sneaker", "Briefcase"];
 export const UPGRADE_PRICES = [75, 150];
 export const BALLOON_PRICE = 500;
 export const SHOP_DIALOGUE = [
-  "Hey, do you have some humans to sell?",
-  "Upgrade your bait to catch the rich",
-  "folks, I can pay more for them. Keep",
-  "this between us, ok?",
+  "Hey fish, are you tired of eating baits from humans?",
+  "Guess what, up there in the clouds, there's water! And I heard that the life there is waaay better ...",
+  "I created this special manshing line that you can use to catch humans. If you catch any, I can give you some pearls in exchange ...",
+  "I will pay 4 pearls for regular folks, and I give a bonus for rich folks, but you'll have to use better baits for the rich. I also have baits to sell ...",
+  "After you have a lot of pearls, you can buy the balloon from me, and go live in the clouds.",
+  "Here, take the manshing line and give me some humans.",
 ];
-const shopMessage = SHOP_DIALOGUE.join(" ");
 export const REEL = 1.25;
 const CRITICAL_REEL = 0.30;
 const TRAVEL = 0.32;
@@ -34,7 +35,7 @@ function newCitizen(round, x, tier, state) {
 export function freshRound(scene, random = Math.random) {
   const round = {
     mode: "play", time: 0, tier: 1, pearls: 0,
-    shopReveal: null,
+    hasLine: false, shopEntry: 0, shopReveal: 0,
     fish: { x: 319, y: scene.water + 31, facing: -1 },
     random, nextArrival: ARRIVAL_INTERVAL, arrival: null,
     observedTier: 1, pendingTier: null, absentRolls: 0, citizens: [],
@@ -91,7 +92,7 @@ function fail(round) {
 }
 
 export function castClick(round, scene, point, mouth, sound) {
-  if (round.mode !== "play" || !point) return;
+  if (round.mode !== "play" || !round.hasLine || !point) return;
   if (round.carried) {
     round.effects = round.effects.filter(e => e.kind !== "blocked");
     effect(round, "blocked", 0, 0, 1, { label: "Drop catch to cast" });
@@ -333,20 +334,41 @@ export function stepRound(round, scene, dt, swim, sound, restDepth) {
 }
 
 export function toggleShop(round, scene) {
-  if (round.mode === "shop") {
-    round.shopReveal = shopMessage.length;
+  if (round.mode === "shop" || round.mode === "dialogue") {
     round.mode = "play";
   } else if (round.mode === "play" && inside(round.fish, scene.shopZone)) {
-    round.shopReveal ??= 0;
-    round.mode = "shop";
+    round.mode = round.hasLine ? "shop" : "dialogue";
   }
 }
 
 export function stepShop(round, elapsed, sound) {
-  if (round.mode !== "shop" || round.shopReveal >= shopMessage.length) return;
+  if (round.mode === "reward") {
+    round.rewardAge += elapsed;
+    return;
+  }
+  if (round.mode !== "dialogue") return;
+  const shopMessage = SHOP_DIALOGUE[round.shopEntry];
+  if (round.shopReveal >= shopMessage.length) return;
   const before = Math.floor(round.shopReveal);
   round.shopReveal = Math.min(shopMessage.length, round.shopReveal + elapsed / 0.035);
   if (shopMessage.slice(before, Math.floor(round.shopReveal)).trim()) sound("shopText");
+}
+
+export function advanceShop(round) {
+  if (round.mode === "reward") {
+    round.hasLine = true;
+    round.mode = "play";
+  } else if (round.mode === "dialogue") {
+    const length = SHOP_DIALOGUE[round.shopEntry].length;
+    if (round.shopReveal < length) round.shopReveal = length;
+    else if (round.shopEntry === SHOP_DIALOGUE.length - 1) {
+      round.rewardAge = 0;
+      round.mode = "reward";
+    } else {
+      round.shopEntry++;
+      round.shopReveal = 0;
+    }
+  }
 }
 
 export function buy(round, item, sound) {

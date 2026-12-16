@@ -6,6 +6,21 @@ import {
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
 const HUD = [328, 12, 144, 32];
+const objective = [272, 48, 200, 28];
+const lineIcon = [
+  "....####....",
+  "...#++++#...",
+  "..#++##++#..",
+  "..#+#..#+#..",
+  "..#+#..#+#..",
+  "..#++##++#..",
+  "...#++++#...",
+  "....####.+..",
+  "..........+.",
+  "..........+.",
+  "........+.+.",
+  ".........+..",
+];
 const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
@@ -40,6 +55,16 @@ export function worldRenderer(canvas, art, scene) {
     "scene_depth_clusters", "shop_storefront_back"];
   const sides = new Map();
   const muted = "#AABAC6";
+  const dialogue = SHOP_DIALOGUE.map(entry => {
+    const rows = [""];
+    for (const word of entry.split(/ (?!\.\.\.$)/)) {
+      const row = rows.at(-1);
+      const next = row ? row + " " + word : word;
+      if (measure(next, 9) > 232) rows.push(word);
+      else rows[rows.length - 1] = next;
+    }
+    return rows;
+  });
 
   function centered(value, x, y, size = 7, color = foam) {
     text(value, x - Math.floor(measure(value, size) / 2), y, color, size);
@@ -165,7 +190,15 @@ export function worldRenderer(canvas, art, scene) {
     }
   }
 
-  function hud({ tier, pearls }) {
+  function manshingLine(x, y, scale = 1) {
+    lineIcon.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] !== ".") rect(x + i * scale, y + j * scale, scale, scale, row[i] === "+" ? foam : amber);
+      }
+    });
+  }
+
+  function hud({ tier, pearls, hasLine }) {
     drawOrigin("ui/ui_hud");
     const value = String(pearls);
     const width = measure(value);
@@ -177,6 +210,7 @@ export function worldRenderer(canvas, art, scene) {
     text(value, 369 - width, 24, pearl);
     sprite(baitAsset(tier), 387, 27);
     text(BAITS[tier - 1], 401, 24);
+    if (hasLine) manshingLine(457, 22);
   }
 
   function worldEffects(round, used, playable) {
@@ -239,6 +273,7 @@ export function worldRenderer(canvas, art, scene) {
     const pose = fishPose(assets, round);
     const fishBounds = box(fish.x, fish.y, 28, 20);
     const used = [HUD, fishBounds, scene.bay];
+    if (playable && round.hasLine) used.push(objective);
 
     const stamping = time - round.stamp < 0.24;
     const keeper = "actors/fish_shopkeeper_" + (stamping ? "stamp" : "idle");
@@ -295,7 +330,17 @@ export function worldRenderer(canvas, art, scene) {
     if (round.mode === "ascent") ascent(round);
     else if (round.mode !== "win") sprite(pose.name, fish.x, fish.y, pose.frame, fish.facing);
 
-    if (playable && pointer && !cast && !carried) {
+    if (playable && !round.hasLine) {
+      const x = scene.keeper[0];
+      const y = scene.counter[1] - 59 + Math.round(3 * Math.sin(time * 5));
+      rect(x - 4, y, 8, 10, ink);
+      rect(x - 3, y + 10, 6, 6, ink);
+      rect(x - 2, y + 1, 4, 9, amber);
+      rect(x - 2, y + 12, 4, 3, amber);
+      used.push([x - 4, y, 8, 16]);
+    }
+
+    if (playable && round.hasLine && pointer && !cast && !carried) {
       const valid = inside(pointer, scene.sand);
       if (valid) {
         const dx = fish.x - pointer.x;
@@ -349,20 +394,42 @@ export function worldRenderer(canvas, art, scene) {
       }
     }
 
-    if (round.mode === "shop") {
+    if (round.mode === "dialogue") {
+      drawOrigin("ui/ui_shop_scrim");
+      drawOrigin("ui/ui_panel_shop");
+      text("Shopkeeper", 124, 76, amber, 9);
+      text("Q · Close", 302, 78);
+      rect(124, 92, 232, 1, "#617789");
+      let remaining = Math.floor(round.shopReveal);
+      for (const [row, words] of dialogue[round.shopEntry].entries()) {
+        if (remaining <= 0) break;
+        text(words.slice(0, remaining), 124, 104 + row * 12, foam, 9);
+        remaining -= words.length + 1;
+      }
+      centered("Enter · Continue", 240, 181, 9, amber);
+    } else if (round.mode === "reward") {
+      drawOrigin("ui/ui_shop_scrim");
+      drawOrigin("ui/ui_panel_win");
+      centered("Manshing Line", 240, 105, 9, amber);
+      const age = round.rewardAge;
+      const bob = Math.round(2 * Math.sin(age * 6));
+      const scale = 1 + Math.min(2, Math.floor(age * 18));
+      manshingLine(240 - 6 * scale, 136 - 6 * scale + bob, scale);
+      for (const side of [-1, 1]) {
+        const x = 240 + side * (25 + Math.round(4 * Math.sin(age * 6)));
+        const y = 133 + side * bob;
+        rect(x - 2, y, 5, 1, amber);
+        rect(x, y - 2, 1, 5, amber);
+      }
+      centered("Enter · Continue", 240, 159, 9, amber);
+    } else if (round.mode === "shop") {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_shop");
       text("Shop", 124, 73, foam, 9);
       text("Q · Close", 302, 75);
-      let remaining = Math.floor(round.shopReveal);
-      for (const [row, words] of SHOP_DIALOGUE.entries()) {
-        if (remaining <= 0) break;
-        text(words.slice(0, remaining), 124, 88 + row * 10);
-        remaining -= words.length + 1;
-      }
       rect(124, 128, 232, 1, "#617789");
-      sprite(baitAsset(round.tier), 133, 142);
-      text("Equipped · " + BAITS[round.tier - 1], 148, 136);
+      sprite(baitAsset(round.tier), 133, 110);
+      text("Equipped · " + BAITS[round.tier - 1], 148, 104);
       if (round.tier === 3) text("All bait unlocked", 148, 158);
       for (const action of panelButtons(round)) {
         const upgrade = action.id === "upgrade";
@@ -380,5 +447,12 @@ export function worldRenderer(canvas, art, scene) {
       return;
     }
     hud(round);
+    if (playable && round.hasLine) {
+      rect(...objective, ink);
+      const [x, y, , height] = objective;
+      rect(x, y, 1, height, amber);
+      text("Objective: Go to the clouds", x + 5, y + 3, amber, 9);
+      text("Buy the Balloon", x + 5, y + 15, foam, 9);
+    }
   };
 }
