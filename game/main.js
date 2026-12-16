@@ -91,8 +91,9 @@ async function start() {
     if (event.repeat || pressed.has(name)) return;
     audio.unlock();
     if (name === "q") {
+      const previousMode = round.mode;
       toggleShop(round, scene);
-      pressed.clear();
+      if (round.mode !== previousMode) pressed.clear();
     } else if (round.mode === "play") {
       if (name === "e") interactCatch(round, scene);
       else pressed.add(name);
