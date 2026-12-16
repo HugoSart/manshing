@@ -1,8 +1,12 @@
 import { clamp, inside } from "./geometry.js";
 
-export const BAITS = ["Hamburguer", "Sneaker", "Brolex Watch"];
-export const UPGRADE_PRICES = [75, 150];
-export const BALLOON_PRICE = 500;
+export const SHOP_ITEMS = [
+  { id: "hamburguer", name: "Hamburguer", tier: 1, price: 0 },
+  { id: "sneaker", name: "Sneaker", tier: 2, price: 75 },
+  { id: "brolex_watch", name: "Brolex Watch", tier: 3, price: 150 },
+  { id: "balloon", name: "Balloon", tier: null, price: 500 },
+];
+export const BAITS = SHOP_ITEMS.filter(item => item.tier).map(item => item.name);
 export const SHOP_DIALOGUE = [
   "Hey fish, are you tired of eating baits from humans?",
   "Guess what, up there in the clouds, there's water! And I heard that the life there is waaay better ...",
@@ -34,7 +38,7 @@ function newCitizen(round, x, tier, state) {
 
 export function freshRound(scene, random = Math.random) {
   const round = {
-    mode: "play", time: 0, tier: 1, pearls: 0,
+    mode: "play", time: 0, tier: 1, pearls: 0, ownedItems: new Set(),
     hasLine: false, shopEntry: 0, shopReveal: 0, rewardAge: 0,
     fish: { x: 319, y: scene.water + 31, facing: -1 },
     random, nextArrival: ARRIVAL_INTERVAL, arrival: null,
@@ -364,6 +368,7 @@ export function advanceShop(round) {
     round.mode = "baitReward";
   } else if (round.mode === "baitReward") {
     round.rewardAge = 0;
+    round.ownedItems.add("hamburguer");
     round.hasLine = true;
     round.mode = "play";
   } else if (round.mode === "dialogue") {
@@ -379,13 +384,14 @@ export function advanceShop(round) {
   }
 }
 
-export function buy(round, item, sound) {
+export function buy(round, id, sound) {
   if (round.mode !== "shop") return;
-  const price = item === "upgrade" ? UPGRADE_PRICES[round.tier - 1] : BALLOON_PRICE;
-  if (price === undefined || round.pearls < price) return;
-  round.pearls -= price;
-  if (item === "upgrade") {
-    round.tier++;
+  const item = SHOP_ITEMS.find(item => item.id === id);
+  if (!item || round.ownedItems.has(id) || round.pearls < item.price) return;
+  round.pearls -= item.price;
+  round.ownedItems.add(id);
+  if (item.tier) {
+    round.tier = Math.max(round.tier, item.tier);
     return;
   }
   round.mode = "ascent";
