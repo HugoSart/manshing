@@ -1,5 +1,5 @@
 import { clamp, inside } from "./geometry.js";
-import { BAITS, BALLOON_PRICE, REEL, STEP_OUT, UPGRADE_PRICES, baitPosition, nearestCatch, vehicleApproach } from "./round.js";
+import { BAITS, BALLOON_PRICE, EPSILON, REEL, STEP_OUT, UPGRADE_PRICES, baitPosition, nearestCatch, vehicleApproach, vehicleDeparture } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
 const HUD = [328, 12, 144, 32];
@@ -86,8 +86,8 @@ export function worldRenderer(canvas, art, scene) {
   function drawArrival({ citizen, start }, time, used) {
     const age = time - start;
     const approach = vehicleApproach(citizen.tier);
-    const step = age - approach;
-    const leaving = clamp((step - STEP_OUT) / approach, 0, 1);
+    const step = age + EPSILON - approach;
+    const leaving = clamp((step - STEP_OUT) / vehicleDeparture(citizen.tier), 0, 1);
     const name = "vehicles/vehicle_" + vehicles[citizen.tier - 1];
     const helicopter = citizen.tier === 3;
     const [parkX, parkY] = scene.parking;
