@@ -17,7 +17,7 @@ The UI design spec should use this guide's canvas, type sizes, palette roles, an
 | Shopkeeper | 26 × 24 | Rounded head, cap, heavy eyelids, fin at register |
 | Adult beachgoer | 14–20 × 28–32 | Head, hands and feet, clothing cut, tier accessory |
 | Motorcycle / car / helicopter | 36 × 18 / 52 × 23 / 62 × 30 | Two exposed wheels / enclosed cabin / rotor and skids |
-| Record / sneaker / briefcase | 12 × 10 / 13 × 9 / 14 × 11 | Disc and sleeve / toe and sole / lid and protruding bills |
+| Hamburguer / Sneaker / Brolex Watch | 15 × 11 / 13 × 9 / 13 × 15 | Bun and patty / toe and sole / round dial and linked bracelet |
 | Pearl / balloon | 7 × 7 / 18 × 23 | Round gleam / inflated silhouette with knot, plus tether |
 | HUD and shop item icons | 16 × 16 alignment box | Use the native bait and pearl art. Draw a compact balloon icon with room for its knot. |
 
@@ -36,7 +36,7 @@ The UI design spec should use this guide's canvas, type sizes, palette roles, an
 | Deep teal | `#103944` | Main swim field and letterbox fill |
 | Floor teal | `#22525A` | Continuous seabed and subdued contact shadows over lighter patches |
 | Swim mint | `#80DCBD` | Player body and underwater bubble highlights |
-| Coral | `#F77F70` | Record sleeve, balloon, and missed or blocked feedback accents |
+| Coral | `#F77F70` | Hamburguer filling, balloon, and missed or blocked feedback accents |
 | Amber | `#FFD17A` | Shop window, tug cue, active UI focus and purchase accents |
 | Timber | `#884F3E` | Storefront frame and counter shadow |
 | Pearl lilac | `#E0CBFF` | Pearl body, pearl sign, currency icon, and payout text |
@@ -96,9 +96,9 @@ Give the launched human a wide-eyed face and flailing arms, with the head, body,
 
 | Element | Shape and treatment | Motion and feedback |
 | --- | --- | --- |
-| Tier 1 vinyl | Dark disc with a light center hole overlapping a bright square sleeve | Rotate during flight, then leave the disc and sleeve recognizable at rest. |
+| Tier 1 Hamburguer | Rounded toasted bun with sesame seeds over a dark patty and bright filling | Tie the line to the upper bun and rest the lower bun on the sand. |
 | Tier 2 sneaker | Original low-top profile with a raised heel, blunt toe, and continuous light sole | Tip down and land sole-first. |
-| Tier 3 briefcase | Broad half-open rectangle, hinged lid, handle, and stepped bill edges | Rock open slightly on impact so the light bill faces flash once. Use bills as bait detail and the pearl shape for all currency UI. |
+| Tier 3 Brolex Watch | Gold bracelet links and a round bezel around a dark dial with bright hands | Tie the line to the upper bracelet and rest its lower end on the sand. |
 | Pearl | Round lilac cluster with an offset Foam gleam | On sale, pop the pearl and payout above the bay, then float them upward. Update the HUD on the same sale beat. |
 | Balloon | Round Coral envelope with a hard gleam, obvious knot, and thin tether to the fish | Wobble before rising. Leave a bubble trail underwater and let the tether and tail flop in the air. Keep the whole fish and balloon readable through the waterline and out of frame. |
 | Aim and line | Open 9 × 9 reticle with Foam center marks and an Ink edge. Use a short dotted preview with the same light and dark treatment. | Show the reticle and preview on valid sand. Give the cast line a 1 px core whose value reads against the local background. Straighten it on the tug. |
