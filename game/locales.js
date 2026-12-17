@@ -1,6 +1,6 @@
 export const languages = [
   { id: "en", name: "English" },
-  { id: "pt-BR", name: "Português (Brasil)", lines: ["Português", "(Brasil)"] },
+  { id: "pt-BR", name: "Português (Brasil)" },
   { id: "es", name: "Español" },
 ];
 

@@ -124,7 +124,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
 
   const code = "klapaucius";
   assert.ok(!labels.get("aria-label").toLowerCase().includes(code));
-  dispatch(menu["locale-pt-BR"], "click", { detail: 1, clientX: 240, clientY: 149 });
+  dispatch(menu["locale-pt-BR"], "click", { detail: 1, clientX: 240, clientY: 16 });
   assert.equal(document.documentElement.lang, "en");
   type(code + "kla");
   tap("Enter");
