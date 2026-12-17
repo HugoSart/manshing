@@ -1,9 +1,10 @@
-import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
+import { inside, pointerAt, sceneGeometry } from "./geometry.js";
 import { BAITS, advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
 import { menuTitle, panelButtons, worldRenderer } from "./render.js";
 import { finishTouchIntent, touchIntent } from "./touch.js";
 import { loadLocale, locales, saveLocale } from "./locales.js";
+import { setupDisplay } from "./display.js";
 
 function gameAudio() {
   let context;
@@ -95,6 +96,11 @@ async function start() {
   let previous = performance.now();
   const currentActions = () => panelButtons(round, locale);
   let canvasLabel;
+  const display = setupDisplay(canvas, () => locales[locale], () => {
+    // DOM menu clicks validate the original button against its current bounds.
+    pointer = pointerPress = keyPress = null;
+    touchPress = cues = null;
+  });
 
   function updateCanvasName() {
     const copy = locales[locale];
@@ -165,6 +171,7 @@ async function start() {
       relocalizeShop(round, locales[locale].dialogue, locales[language].dialogue);
       locale = language;
       document.documentElement.lang = locale;
+      display.update();
       updateControls(undefined, false);
       return;
     }
@@ -184,21 +191,11 @@ async function start() {
     if (round.mode !== previousMode) modeChanged(previousMode);
   }
 
-  function resize() {
-    const [width, height] = viewport(innerWidth, innerHeight, scene.width, scene.height);
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
-    canvas.style.imageRendering = width < scene.width ? "auto" : "pixelated";
-    pointer = pointerPress = null;
-    menuPress = touchPress = cues = null;
-  }
   function map(event) {
     return pointerAt(event.clientX, event.clientY, canvas.getBoundingClientRect(),
       scene.width, scene.height);
   }
-  resize();
   modeChanged();
-  window.addEventListener("resize", resize);
   window.addEventListener("blur", () => {
     pressed.clear();
     pearlCodeIndex = 0;
@@ -288,8 +285,10 @@ async function start() {
     if (touchPress?.pointerId === event.pointerId) touchPress = null;
   });
   window.addEventListener("keydown", event => {
+    if (event.defaultPrevented) return;
     const name = key(event);
-    if ((name === "Enter" || name === " ") && menuControls.includes(event.target)) {
+    if ((name === "Enter" || name === " ") &&
+      (event.target === display.button || menuControls.includes(event.target))) {
       if (event.repeat) event.preventDefault();
       return;
     }

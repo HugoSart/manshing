@@ -92,12 +92,13 @@ function fixture(random = () => 0, hasLine = true) {
 test("hidden pearl sequence through the browser input, HUD and shop", async t => {
   const keys = new EventTarget();
   const canvas = new EventTarget();
-  const document = { hidden: false, documentElement: {} };
+  const document = Object.assign(new EventTarget(), { hidden: false, documentElement: {} });
   const description = { textContent: "", lang: "" };
   const labels = new Map();
   const digits = Object.entries(atlas.assets["ui/ui_font_9"].glyphs)
     .filter(([letter]) => /[0-9]/.test(letter));
-  let frame, now = 0, hud = "", drawnImages = [];
+  const frame = [];
+  let now = 0, hud = "", drawnImages = [];
   const noop = () => {};
   function context(drawImage) {
     return new Proxy({ drawImage, getImageData: () => ({ data: [] }) }, {
@@ -105,6 +106,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     });
   }
   Object.assign(canvas, {
+    width: scene.width, height: scene.height,
     style: {},
     getAttribute: name => labels.get(name) ?? "",
     setAttribute: (name, value) => labels.set(name, value),
@@ -125,8 +127,16 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
       focus() { document.activeElement = this; },
     }),
   ]));
+  const elements = {
+    canvas, "#screen": {},
+    "#display": { style: {}, classList: { toggle: noop } },
+    "#stage": { getBoundingClientRect: canvas.getBoundingClientRect },
+    "#fullscreen": new EventTarget(), "#rotate-hint": {}, "#fullscreen-status": {},
+    "#tutorial-description": description,
+  };
+  Object.assign(keys, { innerWidth: scene.width, innerHeight: scene.height, screen: {} });
   Object.assign(document, {
-    querySelector: selector => selector === "#tutorial-description" ? description : canvas,
+    querySelector: selector => elements[selector],
     querySelectorAll: () => Object.values(menu),
     createElement() {
       const sheet = {};
@@ -135,11 +145,13 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     },
   });
   for (const [name, value] of Object.entries({
-    window: keys, document, navigator: { languages: ["en-US"] }, innerWidth: scene.width, innerHeight: scene.height,
+    window: keys, document, navigator: { languages: ["en-US"], userAgent: "" },
+    matchMedia: () => ({ matches: false, addEventListener: noop }),
+    ResizeObserver: class { observe() {} },
     Image: class { async decode() {} },
     fetch: async () => ({ ok: true, json: async () => structuredClone(atlas) }),
     performance: { now: () => now },
-    requestAnimationFrame: callback => { frame = callback; },
+    requestAnimationFrame: callback => { frame.push(callback); },
   })) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
     Object.defineProperty(globalThis, name, { configurable: true, value });
@@ -155,8 +167,11 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     const event = new Event(type, { cancelable: true });
     for (const [name, value] of Object.entries(properties)) Object.defineProperty(event, name, { value });
     target.dispatchEvent(event);
+    return event;
   }
-  const down = (key, repeat = false) => dispatch(keys, "keydown", { key, repeat, timeStamp: now });
+  let keyboardTarget;
+  const down = (key, repeat = false) =>
+    dispatch(keys, "keydown", { key, repeat, timeStamp: now, target: keyboardTarget });
   const up = key => dispatch(keys, "keyup", { key });
   const tap = key => { down(key); up(key); };
   const type = (letters, interval = 0) => {
@@ -166,7 +181,8 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     for (let i = 0; i < frames; i++) {
       hud = "";
       drawnImages = [];
-      frame(now += 50);
+      now += 50;
+      for (const callback of frame.splice(0)) callback(now);
     }
     return hud;
   }
@@ -285,6 +301,31 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   tap("q");
   for (let i = 0; i < 14; i++) tap("Enter");
   assert.equal(draw(), "0");
+
+  await t.test("fullscreen button focus keeps gameplay hotkeys and native activation", () => {
+    keyboardTarget = document.activeElement = elements["#fullscreen"];
+    for (const key of ["Enter", " "]) {
+      assert.equal(down(key).defaultPrevented, false, key);
+      assert.equal(down(key, true).defaultPrevented, true, key);
+      up(key);
+    }
+    assert.equal(down("Tab").defaultPrevented, false);
+    for (const key of ["w", "a", "s", "d", "e"]) {
+      assert.equal(down(key).defaultPrevented, true, key);
+      up(key);
+    }
+
+    assert.equal(down("q").defaultPrevented, true);
+    up("q");
+    type(code);
+    assert.equal(draw(), "0", "the shop is open");
+    tap("q");
+    type(code);
+    assert.equal(draw(), "100", "play resumed");
+    assert.equal(document.activeElement, elements["#fullscreen"]);
+  });
+  keyboardTarget = undefined;
+
   assert.equal(menu.menu.hidden, false);
   assert.equal(menu.tutorial.hidden, false);
   assert.equal(labels.get("tutorial:aria-label"), "Tutorial");
@@ -394,6 +435,8 @@ test("pixel fonts cover localized copy and draw a placeholder for unknown glyphs
 });
 
 test("integer fit, fractional fit, edge coordinates and inert bars", () => {
+  assert.deepEqual(viewport(800, 405, 480, 270, true), [720, 405]);
+  assert.deepEqual(viewport(800, 405, 480, 270), [480, 270]);
   for (const [width, height, w, h] of [[900, 500, 480, 270],
     [960, 540, 960, 540], [400, 240, 400, 225]]) {
     assert.deepEqual(viewport(width, height, 480, 270), [w, h]);

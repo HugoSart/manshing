@@ -2,9 +2,9 @@ export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const inside = (p, [x, y, w, h]) =>
   p && p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
 
-export function viewport(width, height, w, h) {
+export function viewport(width, height, w, h, fill = false) {
   const fit = Math.min(width / w, height / h);
-  const scale = fit < 1 ? fit : Math.floor(fit);
+  const scale = fill || fit < 1 ? fit : Math.floor(fit);
   return [w * scale, h * scale];
 }
 

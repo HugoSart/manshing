@@ -16,7 +16,7 @@ Use `python3` in place of `py` on systems without the Windows launcher. Open [ht
 
 ## Touch walkthrough
 
-Try the route in a 390 × 844 portrait viewport and an 844 × 390 landscape viewport. The 480 × 270 scene fits proportionally in portrait and is centered at native size in landscape. Tap the visible center and a point just outside each button to check the scaled hit regions. Taps in the bars are ignored.
+Try the route in a 390 × 844 portrait viewport and an 844 × 390 landscape viewport. The 480 × 270 scene fits proportionally inside the visible area after allowing for safe-area insets and display controls. In landscape on touch devices and in fullscreen, the scene can scale up by a fractional amount to use the available space. Tap the visible center and a point just outside each button to check the scaled hit regions. The space around the scene has no gameplay targets.
 
 1. Tap **Play**. Tap open water just beside the submerged bank and watch the fish reach the nearest swim point and stop. Tap inside the bank and at or below the seabed while idle, while swimming, and while approaching the counter. The fish stays idle or finishes the pending action. Tap another point in open water to change course. Casting is locked at the start.
 2. Tap the counter or its yellow marker. Use **Reveal** to finish typing an entry and **Continue** to advance. Use **Close** midway through a page, wait in play, then tap the counter again to resume. Taps outside the panel's controls leave the scene paused.
@@ -28,9 +28,9 @@ Try the route in a 390 × 844 portrait viewport and an 844 × 390 landscape view
 
 ## Verify a full round with mouse and keyboard
 
-Set browser zoom to 100%. Use these viewport sizes to check the same layout and logical hit regions at each scale.
+Set browser zoom to 100%. Resize the window and check the same layout and logical hit regions at each scale. These measurements refer to the area available to the scene after reserving space for the display controls.
 
-| Viewport | Displayed scene |
+| Available scene area | Displayed scene |
 | --- | --- |
 | 900 × 500 | Centered 480 × 270 at 1× |
 | 960 × 540 | 960 × 540 at 2× |
@@ -48,6 +48,18 @@ At each size, check that the sun, clouds, distant ship, mountains, coconut tree,
 8. Stop the stopwatch when the seagull victory message appears after the fish and balloon leave the frame. Record the route, elapsed time, sales by tier, and missed casts. At all three sizes, check that all three lines fit inside the victory panel and that the focused canvas button has the full message followed by **OK** as its accessible name. Check the focus border. Activate **OK** by click or focused Enter or Space and confirm it returns to the main menu. Choose **Play** again. The fresh round starts with zero pearls, one Tier 1 walker, locked casting, the shop marker, and a hidden HUD and objective. Complete both starter reveals and reopen the catalog to confirm Hamburguer is the only **Bought** row. At all three sizes, check the full catalog, bottom-left balance, HUD, and button and focus behavior.
 
 Run the runtime suite with `node --test --test-isolation=none game/round.test.mjs`.
+
+## Display verification
+
+Use **Fullscreen** from the main menu or during a round. **Exit Fullscreen** is also reachable from the pause menu and shop. Tab to the display button and activate it with Enter or Space, or press Esc to exit fullscreen. On iPhone Safari tabs where fullscreen is unavailable, the game shows the **Hide Toolbar** path in Safari’s Page Menu.
+
+| Browser and device | Coverage |
+| --- | --- |
+| Chrome 159.0.8154.59, Windows | Mouse and keyboard play, 1× and 2× windowed scaling, one fullscreen toggle per Enter or Space press including repeats, Tab navigation, Esc through browser automation, and preserved round and panels. With the display button focused, WASD moved the fish, Q opened and closed the shopkeeper panel, and E reached the gameplay handler before and after keyboard toggles. Also checked an external fullscreen exit and a rejected request. |
+| Chrome 124.0.6367.219, Android 15 Medium Phone emulator (API 35, `sdk_gphone64_x86_64`) | Entered native fullscreen, locked to landscape, started a round by touch, and opened the shopkeeper dialogue. Android’s system Back gesture exited fullscreen and returned to portrait with the dialogue intact. Its Close touch target returned to the same round. Also checked repeated transitions over pause and shop. |
+| Chrome 159 with iPhone viewport simulation | Unsupported fullscreen, localized toolbar and rotate guidance, portrait touch play, rotation, and simulated toolbar changes with safe insets and viewport offsets. |
+
+No physical iPhone, iPad, or Android device was connected. On a real iPhone with Safari, rotate to landscape and check the HUD and touch targets against the safe areas with the toolbar visible, hidden, and restored. Record the iPhone model, iOS version, Safari version, and result for each toolbar state. A physical Android Chrome or iPad Safari device is needed to repeat native fullscreen and system exit on hardware. The Windows hardware Esc check also remains pending. The automated Windows session delivered Esc to the browser page but could not give the test window OS foreground focus.
 
 ## Timing against the four-to-six-minute target
 
