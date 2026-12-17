@@ -62,7 +62,8 @@ const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
 const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
 const rewardContinue = { id: "advance", bounds: [196, 149, 88, 24] };
 export const menuTitle = "MANSHING";
-export const fullscreenBounds = [288, 230, 188, 36];
+// Leave six scene pixels between the button and the right and bottom edges.
+export const fullscreenBounds = [280, 230, 194, 34];
 
 export function panelButtons(round, locale = "en") {
   const copy = locales[locale];
@@ -161,16 +162,17 @@ export function worldRenderer(canvas, art, scene) {
   function drawFullscreen(caption) {
     const [x, y, w, h] = fullscreenBounds;
     const right = x + w;
-    const middle = y + h / 2;
-    const iconX = right - 15;
-    const iconY = middle - 4;
+    const top = y + h - 19;
+    const white = "#FFFFFF";
+    const iconX = right - 17;
+    const iconY = top + 4;
     const labelX = iconX - 6 - measure(caption);
-    rect(labelX - 6, middle - 8, right - labelX + 6, 17, ink);
-    text(caption, labelX, middle - 3);
-    for (const dx of [0, 8]) {
-      for (const dy of [0, 8]) {
-        rect(iconX + (dx ? 6 : 0), iconY + dy, 3, 1, foam);
-        rect(iconX + dx, iconY + (dy ? 6 : 0), 1, 3, foam);
+    rect(labelX - 6, top, right - labelX + 6, 19, ink);
+    text(caption, labelX, top + 6, white);
+    for (const dx of [0, 7]) {
+      for (const dy of [0, 7]) {
+        rect(iconX + dx, iconY + (dy ? 9 : 0), 4, 2, white);
+        rect(iconX + (dx ? 9 : 0), iconY + dy, 2, 4, white);
       }
     }
   }
