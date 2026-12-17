@@ -39,6 +39,7 @@ const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
 const menuButton = { id: "menu", bounds: [hudLeft, hudTop - 32, 28, 28] };
+const tutorialButton = { id: "tutorial", bounds: [40, hudTop - 32, 28, 28] };
 function menuRow(actions) {
   const width = 88;
   const gap = 8;
@@ -55,7 +56,7 @@ const languageBounds = {
 const languageActions = languages.map(({ id, name }) => ({
   id: "locale-" + id, locale: id, caption: name, bounds: languageBounds[id],
 }));
-const okButton = { id: "ok", bounds: [196, 137, 88, 24] };
+const okButton = { id: "ok", bounds: [196, 143, 88, 24] };
 const dialogueClose = { id: "close", bounds: [292, 68, 64, 24] };
 const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
 const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
@@ -65,7 +66,8 @@ export const menuTitle = "MANSHING";
 export function panelButtons(round, locale = "en") {
   const copy = locales[locale];
   const translated = action => ({ ...action, caption: copy[action.id] });
-  if (round.mode === "play") return [translated(menuButton)];
+  if (round.mode === "play") return [translated(menuButton), ...(round.hasLine ? [{ ...tutorialButton, caption: copy.tutorialButton }] : [])];
+  if (round.mode === "tutorial") return [{ id: "tutorial-close", caption: copy.close, bounds: [292, 49, 64, 24] }];
   if (round.mode === "menu" || round.mode === "paused") {
     const actions = round.mode === "menu" ? startupActions : pausedActions;
     return [...actions.map(translated), ...languageActions.map(action => ({
@@ -384,7 +386,7 @@ export function worldRenderer(canvas, art, scene) {
     const used = [fishBounds, scene.bay];
     if (hud) used.push(hud);
     if (showObjective) used.push(objective);
-    if (playable) used.push(menuButton.bounds);
+    if (playable) used.push(menuButton.bounds, ...(round.hasLine ? [tutorialButton.bounds] : []));
 
     const stamping = time - round.stamp < 0.24;
     const keeper = "actors/fish_shopkeeper_" + (stamping ? "stamp" : "idle");
@@ -457,7 +459,7 @@ export function worldRenderer(canvas, art, scene) {
     }
 
     if (playable && round.hasLine && pointer && !inside(pointer, menuButton.bounds) && !cast && !carried) {
-      const valid = inside(pointer, scene.sand);
+      const valid = scene.castTarget(pointer);
       if (valid) {
         const dx = fish.x - pointer.x;
         const dy = fish.y - pointer.y;
@@ -516,7 +518,24 @@ export function worldRenderer(canvas, art, scene) {
       }
     }
 
-    if (round.mode === "dialogue") {
+    if (round.mode === "tutorial") {
+      drawOrigin("ui/ui_shop_scrim");
+      drawOrigin("ui/ui_panel_catalog");
+      text(copy.tutorialTitle, 124, 57, foam, 9);
+      rect(124, 73, 232, 1, "#617789");
+      copy.tutorial.forEach((entry, index) => {
+        const lines = [];
+        let current = "";
+        for (const word of entry.split(" ")) {
+          const next = current ? current + " " + word : word;
+          if (measure(next, 9) > 224) { lines.push(current); current = word; }
+          else current = next;
+        }
+        lines.push(current);
+        lines.forEach((value, row) => text(value, 128, 82 + index * 33 + row * 9, foam, 9));
+      });
+      button(actions[0], pointer, focused, held);
+    } else if (round.mode === "dialogue") {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_shop");
       text(copy.shopkeeper, 124, 76, amber, 9);
@@ -585,8 +604,8 @@ export function worldRenderer(canvas, art, scene) {
       text(copy.balance, 144, 224, foam, 9);
       text(String(round.pearls), 204, 222, pearl, 14);
     } else if (round.mode === "win") {
-      drawOrigin("ui/ui_panel_win");
-      copy.victory.forEach((line, index) => centered(line, 240, 108 + index * 12, 9));
+      panel("ui/ui_panel_win", 88, 97, 304);
+      copy.victory.forEach((line, index) => centered(line, 240, 105 + index * 12, 9));
       button(actions[0], pointer, focused, held);
       return;
     }
@@ -598,7 +617,25 @@ export function worldRenderer(canvas, art, scene) {
       text(copy.objective[0], x + 5, y + 3, amber, 9);
       text(copy.objective[1], x + 5, y + 15, foam, 9);
     }
-    if (playable) drawMenuGear(pointer);
+    if (playable) {
+      drawMenuGear(pointer);
+      if (round.hasLine) {
+        const [x, y, w, h] = tutorialButton.bounds;
+        const hover = inside(pointer, tutorialButton.bounds);
+        const state = held === "tutorial" && hover ? amber : hover ? amber : focused ? amber : foam;
+        rect(x + 4, y + 5, 20, 18, ink);
+        for (let px = 0; px < w; px += 2) {
+          rect(x + px, y + 3, 2, 2, state);
+          rect(x + px, y + 23, 2, 2, state);
+        }
+        rect(x + 3, y + 5, 2, 18, state);
+        rect(x + 23, y + 5, 2, 18, state);
+        rect(x + 9, y + 9, 10, 2, state);
+        rect(x + 17, y + 11, 2, 4, state);
+        rect(x + 13, y + 15, 6, 2, state);
+        rect(x + 12, y + 19, 3, 2, state);
+      }
+    }
     if (round.mode === "paused") {
       drawOrigin("ui/ui_shop_scrim");
       drawMenu(actions, copy, pointer, false, held, touch, true);

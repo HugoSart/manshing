@@ -35,6 +35,18 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
     const [bottom, near] = shore[index];
     return far + (near - far) * (depth - top) / (bottom - top);
   }
+  function castTarget(point) {
+    const tip = shore[0][1];
+    if (!point || point.x < 0 || point.x >= tip || point.y < 0 || point.y >= water) return null;
+    const sand = point.x >= left;
+    if (!sand) return point.y < parking[1] ? { x: point.x, y: parking[1], sand } : null;
+    // The exposed tip slopes from right - 1 at sandY to the waterline.
+    const slope = (water - sandY) / (tip - right + 1);
+    const y = sandY + Math.max(0, 1 + Math.floor((point.x - right + 0.5) * slope));
+    return y < water ? { x: point.x, y, sand } : null;
+  }
+  const solidGround = point => point.y >= floor ||
+    (point.y >= water && point.x <= edgeAt(point.y));
   const swimTop = water + 13;
   const swimBottom = floor - 11;
   const swimLeft = y => edgeAt(y - 10) + 14;
@@ -64,7 +76,7 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
     return nearest;
   }
   return {
-    width, height, sandY, water, floor, edgeAt, parking, entrance,
+    width, height, sandY, water, floor, edgeAt, parking, entrance, castTarget, solidGround,
     swimTop, swimBottom, swimLeft, swimRight, swimTarget,
     sand: [left, sandY, right - left, water - sandY],
     bay: [bayX, floor, bayWidth, bayHeight],

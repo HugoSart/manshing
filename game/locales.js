@@ -36,9 +36,10 @@ export function saveLocale(storage, locale) {
 export const locales = {
   en: {
     subtitle: "The Revenge",
-    controls: "Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter. On touch, tap water to swim, sand to cast, the tug cue to reel, a catch to grab, the marked bay to sell, or the counter to shop.",
+    controls: "Manshing. WASD to swim. Click sand or the sky above the beach and road to cast, and click on tug to reel. E to grab or drop, Q near the counter. On touch, tap water to swim, sand or beachside sky to cast, the tug cue to reel, a catch to grab, the marked bay to sell, or the counter to shop.",
     play: "Play", resume: "Resume", reset: "Reset", menu: "Menu", ok: "OK",
-    close: "Close", reveal: "Reveal", continue: "Continue", enter: "Enter",
+    close: "Close", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Reveal", continue: "Continue", enter: "Enter",
+    tutorial: ["Click on the beach to throw the bait", "Grab the human and drop it in the shop yellow area", "Buy new baits to catch healthier humans", "HINT: If you do a perfect catch (catch while in the inner window), you get extra pearls."],
     fullscreen: "Fullscreen", exitFullscreen: "Exit Fullscreen",
     rotateHint: "Rotate your device to landscape for a larger view.",
     hideToolbar: "For more room, open Safari's Page Menu (aA on older versions), then choose Hide Toolbar, under More if needed.",
@@ -46,11 +47,11 @@ export const locales = {
     fullscreenFailed: "Couldn't enter fullscreen. You can keep playing here.",
     exitFullscreenFailed: "Couldn't exit fullscreen. Try your browser's exit control.",
     legend: [
-      ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
+      ["WASD", "Swim"], ["Mouse", "Aim at sand / sky"], ["Left click", "Cast / reel"],
       ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
     ],
     touchLegend: [
-      ["Tap water", "Swim"], ["Tap sand", "Cast"], ["Tap tug cue", "Reel"],
+      ["Tap water", "Swim"], ["Tap sand / sky", "Cast"], ["Tap tug cue", "Reel"],
       ["Tap catch / bay", "Grab / sell"], ["Tap counter", "Shop"],
     ],
     objective: ["Objective: Go to the clouds", "Buy the Balloon"],
@@ -64,7 +65,7 @@ export const locales = {
     pearls: amount => amount + " pearls",
     items: { hamburguer: "Hamburguer", sneaker: "Sneaker", brolex_watch: "Brolex Watch", balloon: "Balloon" },
     bought: "Bought", buy: "Buy", need: amount => "Need " + amount,
-    victory: ["You're now a", "cloud citizen!"],
+    victory: ["On your way up, a seagull", "caught and ate you. So now you're dead.", "But you won the game!"],
     loadError: "Could not load Manshing. Serve the repository over HTTP.",
     dialogue: [
       "Hey fish, are you tired of eating baits from humans?",
@@ -77,9 +78,10 @@ export const locales = {
   },
   "pt-BR": {
     subtitle: "A Vingança",
-    controls: "Manshing. Use WASD para nadar, clique na areia para lançar a linha e na fisgada para puxar. E para pegar ou soltar, Q perto do balcão. Na tela de toque, toque na água para nadar, na areia para lançar, no aviso para puxar, na captura para pegar, na área marcada para vender ou no balcão para abrir a loja.",
+    controls: "Manshing. Use WASD para nadar, clique na areia ou no céu acima da praia e da estrada para lançar a linha e na fisgada para puxar. E para pegar ou soltar, Q perto do balcão. Na tela de toque, toque na água para nadar, na areia ou no céu junto à praia para lançar, no aviso para puxar, na captura para pegar, na área marcada para vender ou no balcão para abrir a loja.",
     play: "Jogar", resume: "Retomar", reset: "Reiniciar", menu: "Menu", ok: "OK",
-    close: "Fechar", reveal: "Revelar", continue: "Continuar", enter: "Enter",
+    close: "Fechar", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Revelar", continue: "Continuar", enter: "Enter",
+    tutorial: ["Clique na praia para lançar a isca", "Pegue a pessoa e solte-a na área amarela da loja", "Compre novas iscas para pescar humanos mais saudáveis", "DICA: Se você fizer uma captura perfeita (pescar dentro da janela interna), ganha pérolas extras."],
     fullscreen: "Tela cheia", exitFullscreen: "Sair da tela cheia",
     rotateHint: "Gire o dispositivo para a posição horizontal para ampliar a tela.",
     hideToolbar: "Para ganhar espaço, abra o Menu da Página do Safari (aA em versões antigas) e escolha Ocultar Barra de Ferramentas, em Mais se necessário.",
@@ -87,11 +89,11 @@ export const locales = {
     fullscreenFailed: "Não foi possível entrar em tela cheia. Você pode continuar jogando aqui.",
     exitFullscreenFailed: "Não foi possível sair da tela cheia. Use o controle de saída do navegador.",
     legend: [
-      ["WASD", "Nadar"], ["Mouse", "Mirar na areia"], ["Clique esquerdo", "Lançar / puxar"],
+      ["WASD", "Nadar"], ["Mouse", "Mirar na areia / céu"], ["Clique esquerdo", "Lançar / puxar"],
       ["E", "Pegar / soltar"], ["Q", "Loja (no balcão)"],
     ],
     touchLegend: [
-      ["Toque na água", "Nadar"], ["Toque na areia", "Lançar"], ["Toque no aviso", "Puxar"],
+      ["Toque na água", "Nadar"], ["Toque areia / céu", "Lançar"], ["Toque no aviso", "Puxar"],
       ["Captura / área", "Pegar / vender"], ["Toque no balcão", "Loja"],
     ],
     objective: ["Objetivo: Ir para as nuvens", "Compre o balão"],
@@ -105,7 +107,7 @@ export const locales = {
     pearls: amount => amount + (amount === 1 ? " pérola" : " pérolas"),
     items: { hamburguer: "Hambúrguer", sneaker: "Tênis", brolex_watch: "Relógio Brolex", balloon: "Balão" },
     bought: "Já tem", buy: "Comprar", need: amount => "Faltam " + amount,
-    victory: ["Você agora mora", "nas nuvens!"],
+    victory: ["Na subida, uma gaivota te pegou", "e te comeu. Agora você está morto.", "Mas você ganhou o jogo!"],
     loadError: "Não foi possível carregar Manshing. Sirva o repositório por HTTP.",
     dialogue: [
       "Ei, peixe! Cansou de comer as iscas dos humanos?",
@@ -118,9 +120,10 @@ export const locales = {
   },
   es: {
     subtitle: "La venganza",
-    controls: "Manshing. Usa WASD para nadar, haz clic en la arena para lanzar y en el tirón para recoger el sedal. E para agarrar o soltar, Q cerca del mostrador. En pantalla táctil, toca el agua para nadar, la arena para lanzar, el aviso para tirar, la captura para agarrarla, la zona marcada para vender o el mostrador para abrir la tienda.",
+    controls: "Manshing. Usa WASD para nadar, haz clic en la arena o en el cielo sobre la playa y la carretera para lanzar, y en el tirón para recoger el sedal. E para agarrar o soltar, Q cerca del mostrador. En pantalla táctil, toca el agua para nadar, la arena o el cielo junto a la playa para lanzar, el aviso para tirar, la captura para agarrarla, la zona marcada para vender o el mostrador para abrir la tienda.",
     play: "Jugar", resume: "Reanudar", reset: "Reiniciar", menu: "Menú", ok: "OK",
-    close: "Cerrar", reveal: "Revelar", continue: "Continuar", enter: "Intro",
+    close: "Cerrar", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Revelar", continue: "Continuar", enter: "Intro",
+    tutorial: ["Haz clic en la playa para lanzar el cebo", "Agarra a la persona y déjala en la zona amarilla de la tienda", "Compra cebos nuevos para pescar humanos más sanos", "PISTA: Si haces una captura perfecta (pescas dentro de la ventana interior), obtienes perlas extra."],
     fullscreen: "Pantalla completa", exitFullscreen: "Salir de pantalla completa",
     rotateHint: "Gira el dispositivo a la posición horizontal para ampliar la vista.",
     hideToolbar: "Para ganar espacio, abre el Menú de página de Safari (aA en versiones anteriores) y elige Ocultar barra de herramientas, en Más si hace falta.",
@@ -128,11 +131,11 @@ export const locales = {
     fullscreenFailed: "No se pudo activar la pantalla completa. Puedes seguir jugando aquí.",
     exitFullscreenFailed: "No se pudo salir de la pantalla completa. Usa el control de salida del navegador.",
     legend: [
-      ["WASD", "Nadar"], ["Ratón", "Apuntar a la arena"], ["Clic izquierdo", "Lanzar / tirar"],
+      ["WASD", "Nadar"], ["Ratón", "Apuntar a arena / cielo"], ["Clic izquierdo", "Lanzar / tirar"],
       ["E", "Agarrar / soltar"], ["Q", "Tienda (mostrador)"],
     ],
     touchLegend: [
-      ["Toca el agua", "Nadar"], ["Toca la arena", "Lanzar"], ["Toca el aviso", "Tirar"],
+      ["Toca el agua", "Nadar"], ["Toca arena / cielo", "Lanzar"], ["Toca el aviso", "Tirar"],
       ["Captura / zona", "Agarrar / vender"], ["Toca el puesto", "Tienda"],
     ],
     objective: ["Objetivo: Ir a las nubes", "Compra el globo"],
@@ -146,7 +149,7 @@ export const locales = {
     pearls: amount => amount + (amount === 1 ? " perla" : " perlas"),
     items: { hamburguer: "Hamburguesa", sneaker: "Zapatilla", brolex_watch: "Reloj Brolex", balloon: "Globo" },
     bought: "Comprado", buy: "Comprar", need: amount => "Faltan " + amount,
-    victory: ["¡Ya vives en", "las nubes!"],
+    victory: ["Mientras subías, una gaviota te atrapó", "y te comió. Ahora estás muerto.", "¡Pero ganaste el juego!"],
     loadError: "No se pudo cargar Manshing. Sirve el repositorio mediante HTTP.",
     dialogue: [
       "¡Eh, pez! ¿Te cansaste de comer el cebo de los humanos?",

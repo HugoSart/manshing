@@ -29,10 +29,12 @@ export function touchIntent(round, scene, point, cues, mouth, sound) {
     const [x, y] = scene.counter;
     return { kind: "shop", destination: { x, y } };
   }
-  if (round.hasLine && (round.carried || !round.cast) && inside(point, scene.sand)) {
+  if (round.hasLine && (round.carried || !round.cast) && scene.castTarget(point)) {
     castClick(round, scene, point, mouth, sound);
     return null;
   }
+  // Empty solid ground leaves the current touch intent in place.
+  if (scene.solidGround(point)) return undefined;
   return { kind: "swim", destination: scene.swimTarget(point) };
 }
 

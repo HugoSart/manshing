@@ -66,6 +66,7 @@ function gameAudio() {
 
 const canvas = document.querySelector("canvas");
 const menuControls = [...document.querySelectorAll("#round-menu button")];
+const tutorialDescription = document.querySelector("#tutorial-description");
 const storage = () => window.localStorage;
 let locale = loadLocale(storage, navigator.languages?.length ? navigator.languages : [navigator.language || "en"]);
 document.documentElement.lang = locale;
@@ -105,6 +106,7 @@ async function start() {
     const copy = locales[locale];
     let name = copy.controls;
     if (round.mode === "menu") name = `${menuTitle}. ${copy.subtitle}. ${copy.play}. ${name}`;
+    else if (round.mode === "tutorial") name = `${copy.tutorialTitle}. ${copy.tutorial.join(". ")}`;
     else if (round.mode === "win") name = `${copy.victory.join(" ")} ${copy.ok}`;
     else if (round.hasLine && round.mode !== "ascent") {
       name += ` ${copy.pearls(round.pearls)}. ${copy.lineReward}. ${copy.items[BAITS[round.tier - 1]]}. ${copy.objective.join(". ")}.`;
@@ -112,13 +114,22 @@ async function start() {
     if (name === canvasLabel) return;
     canvasLabel = name;
     canvas.setAttribute("aria-label", name);
+    if (tutorialDescription) {
+      tutorialDescription.lang = locale;
+      tutorialDescription.textContent = round.mode === "tutorial" ? copy.tutorial.join(". ") : "";
+    }
   }
 
   function updateControls(previousMode, moveFocus = true) {
     const single = round.mode === "menu" || round.mode === "win";
     const actions = currentActions();
+    const focusId = round.mode === "tutorial" ? "tutorial-close" :
+      previousMode === "tutorial" && round.mode === "play" ? "tutorial" :
+      previousMode === "paused" && round.mode === "play" ? "menu" :
+      round.mode === "paused" ? "resume" :
+      round.mode === "menu" ? "play" : round.mode === "win" ? "ok" : null;
     updateCanvasName();
-    canvas.tabIndex = round.mode === "paused" ? -1 : 0;
+    canvas.tabIndex = round.mode === "paused" || round.mode === "tutorial" ? -1 : 0;
     canvas.setAttribute("role", single ? "button" : "img");
     for (const control of menuControls) {
       const action = actions.find(item => item.id === control.dataset.action);
@@ -126,6 +137,8 @@ async function start() {
       if (!action) continue;
       const [x, y, w, h] = action.bounds;
       control.setAttribute("aria-label", action.caption);
+      if (round.mode === "tutorial") control.setAttribute("aria-describedby", "tutorial-description");
+      else control.removeAttribute("aria-describedby");
       if (action.locale) {
         control.setAttribute("lang", action.locale);
         control.setAttribute("aria-pressed", String(action.selected));
@@ -134,10 +147,8 @@ async function start() {
         left: `${100 * x / scene.width}%`, top: `${100 * y / scene.height}%`,
         width: `${100 * w / scene.width}%`, height: `${100 * h / scene.height}%`,
       });
-      if (moveFocus && (action.id === "resume" || previousMode === "paused")) {
-        control.focus({ preventScroll: true });
-      }
     }
+    if (moveFocus && focusId) menuControls.find(control => control.dataset.action === focusId && !control.hidden)?.focus({ preventScroll: true });
     if (moveFocus && single) canvas.focus({ preventScroll: true });
   }
 
@@ -168,7 +179,9 @@ async function start() {
     if (id === "play" || id === "reset") round = freshRound(scene);
     else if (id === "menu") round.mode = "paused";
     else if (id === "resume") round.mode = "play";
+    else if (id === "tutorial") round.mode = "tutorial";
     else if (id === "ok") round = { mode: "menu" };
+    else if (id === "tutorial-close") round.mode = "play";
     else if (id === "close") toggleShop(round, scene);
     else if (id === "advance") {
       audio.stopShopText();
@@ -220,7 +233,7 @@ async function start() {
     if (event.button !== 0 || !event.isPrimary) return;
     menuPress = null;
     touch = event.pointerType === "touch";
-    if (round.mode === "paused") {
+    if (round.mode === "paused" || round.mode === "tutorial") {
       event.preventDefault();
       return;
     }
@@ -238,7 +251,9 @@ async function start() {
     pointer = point;
     if (round.mode === "play") {
       intent = null;
-      castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth, audio.play);
+      if (!hitAction("menu", point) && !hitAction("tutorial", point)) {
+        castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth, audio.play);
+      }
     } else if (action) pointerPress = { id: action.id, pointerId: event.pointerId };
   });
   function hitAction(id, point) {
@@ -253,8 +268,9 @@ async function start() {
       const point = map(event);
       if (!point || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;
       if (round.mode === "play" && !hitAction("menu", point)) {
-        intent = touchIntent(round, scene, press.point, press.cues,
+        const next = touchIntent(round, scene, press.point, press.cues,
           fishPose(art.atlas.assets, round).mouth, audio.play);
+        if (next !== undefined) intent = next;
       } else if (hitAction(press.id, point)) activate(press.id);
       return;
     }
@@ -276,7 +292,7 @@ async function start() {
       if (event.repeat) event.preventDefault();
       return;
     }
-    if (round.mode === "paused") return;
+    if (round.mode === "paused" || round.mode === "tutorial") return;
     if (round.mode === "play" && !event.repeat && name !== "Shift" && name !== "CapsLock") {
       if (event.timeStamp - pearlCodeStarted > 10_000 || name !== pearlCode[pearlCodeIndex]) {
         pearlCodeIndex = 0;
@@ -340,14 +356,13 @@ async function start() {
     };
     while (carry >= step) {
       const previousMode = round.mode;
-      // Let a new gesture finish before committing the previous touch action.
-      const moving = touchPress ? null : intent;
-      stepRound(round, scene, step, swim, audio.play, restDepth, moving?.destination);
+      stepRound(round, scene, step, swim, audio.play, restDepth, intent?.destination);
       carry -= step;
-      if (moving && finishTouchIntent(round, scene, moving)) intent = null;
+      // Let a new gesture finish before committing the previous touch action.
+      if (!touchPress && intent && finishTouchIntent(round, scene, intent)) intent = null;
       if (round.mode !== previousMode) modeChanged(previousMode);
     }
-    if (!document.hidden) stepShop(round, elapsed, audio.play, locales[locale].dialogue);
+    if (round.mode !== "tutorial" && !document.hidden) stepShop(round, elapsed, audio.play, locales[locale].dialogue);
     if (round.mode === "ascent" && !document.hidden) {
       stepAscent(round, elapsed);
       if (round.mode === "win") modeChanged();
