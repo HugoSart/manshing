@@ -58,13 +58,21 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     focus: () => { document.activeElement = canvas; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: scene.width, height: scene.height }),
     getContext: () => context((image, sx, sy, w, h, x, y) => {
-      if (y === 213 && x < 50 && image.src?.endsWith("/ui_font_9.png")) {
+      if (y === 213 && image.src?.endsWith("/ui_font_9.png")) {
         hud += digits.find(([, glyph]) => glyph[0] === sx && glyph[1] === sy)?.[0] ?? "";
       }
     }),
   });
+  const menu = Object.fromEntries(["menu", "resume", "reset"].map(action => [action,
+    Object.assign(new EventTarget(), {
+      dataset: { action }, style: {}, hidden: true,
+      setAttribute: (name, value) => labels.set(action + ":" + name, value),
+      focus() { document.activeElement = this; },
+    }),
+  ]));
   Object.assign(document, {
     querySelector: () => canvas,
+    querySelectorAll: () => Object.values(menu),
     createElement() {
       const sheet = {};
       sheet.getContext = () => context(image => { sheet.src = image.src; });
@@ -177,6 +185,29 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   tap("q");
   for (let i = 0; i < 14; i++) tap("Enter");
   assert.equal(draw(), "100");
+
+  assert.equal(labels.get("menu:aria-label"), "Menu");
+  dispatch(menu.menu, "click", { detail: 0 });
+  assert.equal(menu.menu.hidden, true);
+  assert.equal(document.activeElement, menu.resume);
+  assert.equal(labels.get("resume:aria-label"), "Resume");
+  assert.equal(labels.get("reset:aria-label"), "Reset");
+  click(310, 125);
+  tap("q");
+  assert.equal(draw(30), "100");
+  dispatch(menu.resume, "click", { detail: 0 });
+  assert.equal(document.activeElement, menu.menu);
+  assert.equal(draw(), "100");
+  dispatch(menu.menu, "click", { detail: 0 });
+  dispatch(menu.reset, "click", { detail: 0 });
+  assert.equal(document.activeElement, menu.menu);
+  assert.equal(menu.resume.hidden, true);
+  assert.equal(draw(), "");
+  move("d", 22);
+  move("s", 18);
+  tap("q");
+  for (let i = 0; i < 14; i++) tap("Enter");
+  assert.equal(draw(), "0");
 });
 
 test("integer fit, fractional fit, edge coordinates and inert bars", () => {

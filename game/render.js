@@ -24,7 +24,17 @@ const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
-const playButton = { id: "play", bounds: [196, 101, 88, 24], caption: "Play" };
+const menuButton = { id: "menu", bounds: [8, 206, 64, 24], caption: "Menu" };
+function menuRow(actions) {
+  const width = 88;
+  const gap = 8;
+  const left = (480 - actions.length * width - (actions.length - 1) * gap) / 2;
+  return actions.map(([id, caption], index) => ({
+    id, caption, bounds: [left + index * (width + gap), 101, width, 24],
+  }));
+}
+const startupActions = menuRow([["play", "Play"]]);
+const pausedActions = menuRow([["resume", "Resume"], ["reset", "Reset"]]);
 const okButton = { id: "ok", bounds: [196, 137, 88, 24], caption: "OK" };
 const dialogueClose = { id: "close", bounds: [292, 68, 64, 24], caption: "Close" };
 const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
@@ -44,7 +54,9 @@ const touchLegend = [
 ];
 
 export function panelButtons(round) {
-  if (round.mode === "menu") return [playButton];
+  if (round.mode === "play") return [menuButton];
+  if (round.mode === "menu") return startupActions;
+  if (round.mode === "paused") return pausedActions;
   if (round.mode === "win") return [okButton];
   if (round.mode === "dialogue") return [dialogueClose, {
     ...dialogueContinue,
@@ -94,6 +106,21 @@ export function worldRenderer(canvas, art, scene) {
       focused && !price ? "focus" : hover ? "hover" : price ? "buy" : "rest";
     sprite(name, x, y, assets[name].states.indexOf(state));
     centered(caption, x + w / 2, y + 8 + Number(state === "pressed"), 7, disabled ? muted : foam);
+  }
+
+  function drawMenu(round, pointer, focused, held, touch) {
+    drawOrigin("ui/ui_panel_menu");
+    sprite("ui/ui_icon_fish", 170, 45);
+    centered(menuTitle, 258, 46, 14);
+    centered(menuSubtitle, 258, 65, 9, amber);
+    for (const action of panelButtons(round)) button(action, pointer, focused, held);
+    (touch ? touchLegend : legend).forEach(([input, action], i) => {
+      const y = 149 + 14 * i;
+      const width = Math.max(12, measure(input) + 8);
+      panel("ui/ui_keycap", 136, y, width);
+      centered(input, 136 + width / 2, y + 2);
+      text(action, 244, y + 2);
+    });
   }
 
   function ascent({ fish, ascent: age }) {
@@ -267,18 +294,7 @@ export function worldRenderer(canvas, art, scene) {
     for (const layer of terrain) drawOrigin("scene/" + layer);
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
-      drawOrigin("ui/ui_panel_menu");
-      sprite("ui/ui_icon_fish", 170, 45);
-      centered(menuTitle, 258, 46, 14);
-      centered(menuSubtitle, 258, 65, 9, amber);
-      button(playButton, pointer, focused, held);
-      (touch ? touchLegend : legend).forEach(([input, action], i) => {
-        const y = 149 + 14 * i;
-        const width = Math.max(12, measure(input) + 8);
-        panel("ui/ui_keycap", 136, y, width);
-        centered(input, 136 + width / 2, y + 2);
-        text(action, 244, y + 2);
-      });
+      drawMenu(round, pointer, focused, held, touch);
       sides.clear();
       return;
     }
@@ -286,12 +302,13 @@ export function worldRenderer(canvas, art, scene) {
     const pose = fishPose(assets, round);
     const fishBounds = box(fish.x, fish.y, 28, 20);
     const hud = round.hasLine && round.mode !== "win"
-      ? [8, 206, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
+      ? [76, 206, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
       : null;
-    const showObjective = playable && round.hasLine;
+    const showObjective = (playable || round.mode === "paused") && round.hasLine;
     const used = [fishBounds, scene.bay];
     if (hud) used.push(hud);
     if (showObjective) used.push(objective);
+    if (playable) used.push(menuButton.bounds);
 
     const stamping = time - round.stamp < 0.24;
     const keeper = "actors/fish_shopkeeper_" + (stamping ? "stamp" : "idle");
@@ -363,7 +380,7 @@ export function worldRenderer(canvas, art, scene) {
       cues.shop.push(bounds);
     }
 
-    if (playable && round.hasLine && pointer && !cast && !carried) {
+    if (playable && round.hasLine && pointer && !inside(pointer, menuButton.bounds) && !cast && !carried) {
       const valid = inside(pointer, scene.sand);
       if (valid) {
         const dx = fish.x - pointer.x;
@@ -504,6 +521,11 @@ export function worldRenderer(canvas, art, scene) {
       rect(x, y, 1, height, amber);
       text("Objective: Go to the clouds", x + 5, y + 3, amber, 9);
       text("Buy the Balloon", x + 5, y + 15, foam, 9);
+    }
+    if (playable) button(menuButton, pointer, false, held);
+    if (round.mode === "paused") {
+      drawOrigin("ui/ui_shop_scrim");
+      drawMenu(round, pointer, false, held, touch);
     }
     return cues;
   };
