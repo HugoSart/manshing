@@ -1,20 +1,14 @@
 import { clamp, inside } from "./geometry.js";
+import { locales } from "./locales.js";
 
 export const SHOP_ITEMS = [
-  { id: "hamburguer", name: "Hamburguer", tier: 1, price: 0 },
-  { id: "sneaker", name: "Sneaker", tier: 2, price: 75 },
-  { id: "brolex_watch", name: "Brolex Watch", tier: 3, price: 150 },
-  { id: "balloon", name: "Balloon", tier: null, price: 500 },
+  { id: "hamburguer", tier: 1, price: 0 },
+  { id: "sneaker", tier: 2, price: 75 },
+  { id: "brolex_watch", tier: 3, price: 150 },
+  { id: "balloon", tier: null, price: 500 },
 ];
-export const BAITS = SHOP_ITEMS.filter(item => item.tier).map(item => item.name);
-export const SHOP_DIALOGUE = [
-  "Hey fish, are you tired of eating baits from humans?",
-  "Guess what, up there in the clouds, there's water! And I heard that the life there is waaay better ...",
-  "I created this special manshing line that you can use to catch humans. If you catch any, I can give you some pearls in exchange ...",
-  "I will pay 4 pearls for regular folks, and I give a bonus for rich folks, but you'll have to use better baits for the rich. I also have baits to sell ...",
-  "After you have a lot of pearls, you can buy the balloon from me, and go live in the clouds.",
-  "Here, take the manshing line and give me some humans.",
-];
+export const BAITS = SHOP_ITEMS.filter(item => item.tier).map(item => item.id);
+export const SHOP_DIALOGUE = locales.en.dialogue;
 export const REEL = 1.25;
 export const REEL_TRACK_WIDTH = 46;
 const CRITICAL_WIDTHS = [10, 7, 4];
@@ -102,7 +96,7 @@ export function baitPosition({ cast, time }, mouth) {
 function fail(round) {
   const cast = round.cast;
   phase(round, cast.citizen, "slip");
-  effect(round, "failure", cast.x, cast.y, 1, { label: "Too late" });
+  effect(round, "failure", cast.x, cast.y, 1);
   phase(round, cast, "retract");
 }
 
@@ -126,7 +120,7 @@ export function castClick(round, scene, point, mouth, sound) {
   if (round.mode !== "play" || !round.hasLine || !point) return;
   if (round.carried) {
     round.effects = round.effects.filter(e => e.kind !== "blocked");
-    effect(round, "blocked", 0, 0, 1, { label: "Drop catch to cast" });
+    effect(round, "blocked", 0, 0, 1);
     return;
   }
   const cast = round.cast;
@@ -178,7 +172,7 @@ export function interactCatch(round, scene, target) {
     round.carried = null;
     body.vy = 24;
     phase(round, body, "released");
-    effect(round, "drop", body.x, body.y, 0.5, { label: "Dropped", body });
+    effect(round, "drop", body.x, body.y, 0.5, { body });
   } else {
     round.carried = body;
     phase(round, body, "tow");
@@ -383,20 +377,20 @@ export function isShopReward(round) {
   return round.mode === "lineReward" || round.mode === "baitReward";
 }
 
-export function stepShop(round, elapsed, sound) {
+export function stepShop(round, elapsed, sound, dialogue = SHOP_DIALOGUE) {
   if (isShopReward(round)) {
     round.rewardAge += elapsed;
     return;
   }
   if (round.mode !== "dialogue") return;
-  const shopMessage = SHOP_DIALOGUE[round.shopEntry];
+  const shopMessage = dialogue[round.shopEntry];
   if (round.shopReveal >= shopMessage.length) return;
   const before = Math.floor(round.shopReveal);
   round.shopReveal = Math.min(shopMessage.length, round.shopReveal + elapsed / 0.035);
   if (shopMessage.slice(before, Math.floor(round.shopReveal)).trim()) sound("shopText");
 }
 
-export function advanceShop(round) {
+export function advanceShop(round, dialogue = SHOP_DIALOGUE) {
   if (round.mode === "lineReward") {
     round.rewardAge = 0;
     round.mode = "baitReward";
@@ -406,9 +400,9 @@ export function advanceShop(round) {
     round.hasLine = true;
     round.mode = "play";
   } else if (round.mode === "dialogue") {
-    const length = SHOP_DIALOGUE[round.shopEntry].length;
+    const length = dialogue[round.shopEntry].length;
     if (round.shopReveal < length) round.shopReveal = length;
-    else if (round.shopEntry === SHOP_DIALOGUE.length - 1) {
+    else if (round.shopEntry === dialogue.length - 1) {
       round.rewardAge = 0;
       round.mode = "lineReward";
     } else {
