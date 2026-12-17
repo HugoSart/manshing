@@ -16,7 +16,8 @@ export const SHOP_DIALOGUE = [
   "Here, take the manshing line and give me some humans.",
 ];
 export const REEL = 1.25;
-const CRITICAL_REEL = 0.30;
+export const REEL_TRACK_WIDTH = 46;
+const CRITICAL_WIDTHS = [10, 7, 4];
 const TRAVEL = 0.32;
 const RETRACT = 0.22;
 const GRAVITY = 420;
@@ -44,7 +45,8 @@ export function freshRound(scene, random = Math.random) {
     fish: { x: 319, y: scene.water + 31, facing: -1 },
     random, nextArrival: ARRIVAL_INTERVAL, arrival: null,
     observedTier: 1, pendingTier: null, absentRolls: 0, citizens: [],
-    catches: [], carried: null, cast: null, effects: [], stamp: -Infinity, pull: -Infinity,
+    catches: [], carried: null, cast: null, lastCriticalLeft: null,
+    effects: [], stamp: -Infinity, pull: -Infinity,
   };
   round.citizens.push(newCitizen(round, 155, 1, "walk"));
   return round;
@@ -104,6 +106,22 @@ function fail(round) {
   phase(round, cast, "retract");
 }
 
+function chooseCriticalBand(round, tier) {
+  const width = CRITICAL_WIDTHS[tier - 1];
+  const positions = REEL_TRACK_WIDTH - width + 1;
+  const previous = round.lastCriticalLeft;
+  const skipPrevious = previous !== null && previous < positions;
+  let left = Math.floor(round.random() * (positions - Number(skipPrevious)));
+  if (skipPrevious && left >= previous) left++;
+  round.lastCriticalLeft = left;
+  return { left, right: left + width };
+}
+
+export function reelTick(elapsed) {
+  // A full timer starts at the right border, one pixel past the interior.
+  return Math.round(REEL_TRACK_WIDTH * clamp(1 - elapsed / REEL, 0, 1));
+}
+
 export function castClick(round, scene, point, mouth, sound) {
   if (round.mode !== "play" || !round.hasLine || !point) return;
   if (round.carried) {
@@ -121,8 +139,10 @@ export function castClick(round, scene, point, mouth, sound) {
   }
   if (cast.state !== "tug") return;
   const elapsed = round.time - cast.since;
-  if (elapsed >= REEL) return fail(round);
-  const critical = elapsed <= CRITICAL_REEL + EPSILON;
+  if (elapsed + EPSILON >= REEL) return fail(round);
+  const tick = reelTick(elapsed);
+  const { left, right } = cast.criticalBand;
+  const critical = tick >= left && tick < right;
 
   const { citizen } = cast;
   round.citizens = round.citizens.filter(walker => walker !== citizen);
@@ -202,6 +222,7 @@ function updateCast(round, dt, sound) {
       citizen.x += clamp(gap, -90 * dt, 90 * dt);
       if (Math.abs(gap) <= 90 * dt) {
         phase(round, citizen, "reach");
+        cast.criticalBand = chooseCriticalBand(round, citizen.tier);
         phase(round, cast, "tug");
         round.effects = round.effects.filter(e => e.kind !== "failure");
         sound("tug");
@@ -209,7 +230,7 @@ function updateCast(round, dt, sound) {
       break;
     }
     case "tug":
-      if (elapsed >= REEL) fail(round);
+      if (elapsed + EPSILON >= REEL) fail(round);
       break;
     case "retract":
       if (elapsed >= RETRACT) round.cast = null;
