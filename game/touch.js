@@ -1,11 +1,15 @@
 import { inside } from "./geometry.js";
-import { EPSILON, canGrab, castClick, interactCatch, toggleShop } from "./round.js";
+import { EPSILON, TOW_OFFSET, canGrab, castClick, interactCatch, toggleShop } from "./round.js";
 
 export function touchIntent(round, scene, point, cues, mouth, sound) {
   if (!point || round.mode !== "play") return null;
-  const [bayX, bayY, bayWidth, bayHeight] = scene.bay;
-  if (round.carried && inside(point, [bayX, bayY - 12, bayWidth, bayHeight + 24])) {
-    return { kind: "sell", body: round.carried, destination: { x: bayX + bayWidth / 2, y: scene.swimBottom } };
+  if (round.carried && (inside(point, scene.bay) || (cues?.sale && inside(point, cues.sale)))) {
+    const [x, y, width, height] = scene.bay;
+    const center = x + width / 2;
+    // Swim beyond the center so the trailing human reaches it from either side.
+    const facing = round.fish.x <= center ? 1 : -1;
+    return { kind: "sell", body: round.carried,
+      destination: { x: center + facing * TOW_OFFSET, y: y + height / 2 } };
   }
   if (round.cast?.state === "tug" && cues?.reel?.cast === round.cast &&
       cues.reel.bounds.some(bounds => inside(point, bounds))) {
@@ -16,7 +20,7 @@ export function touchIntent(round, scene, point, cues, mouth, sound) {
     let selected;
     let best = Infinity;
     for (const { body, bounds } of cues?.catches ?? []) {
-      if (body.state !== "settled" || !inside(point, bounds)) continue;
+      if (body.state !== "settled" || inside(body, scene.bay) || !inside(point, bounds)) continue;
       const distance = Math.hypot(point.x - body.x, point.y - body.y);
       if (distance <= best) {
         best = distance;
@@ -25,7 +29,7 @@ export function touchIntent(round, scene, point, cues, mouth, sound) {
     }
     if (selected) return { kind: "grab", body: selected, destination: scene.swimTarget(selected) };
   }
-  if (inside(point, scene.shopZone) || cues?.shop.some(bounds => inside(point, bounds))) {
+  if (inside(point, scene.shopZone) || cues?.shop?.some(bounds => inside(point, bounds))) {
     const [x, y] = scene.counter;
     return { kind: "shop", destination: { x, y } };
   }
@@ -42,16 +46,13 @@ export function finishTouchIntent(round, scene, intent) {
   const arrived = Math.hypot(fish.x - destination.x, fish.y - destination.y) <= EPSILON;
   if (kind === "grab") {
     if (round.carried || !round.catches.includes(body) || body.state !== "settled") return true;
-    if (canGrab(fish, body)) {
+    if (canGrab(fish, body, scene)) {
       interactCatch(round, scene, body);
       return true;
     }
   } else if (kind === "shop" && inside(fish, scene.shopZone)) {
     toggleShop(round, scene);
     return true;
-  } else if (kind === "sell") {
-    if (round.carried !== body) return true;
-    if (arrived && scene.inBay(body.x)) interactCatch(round, scene);
-  }
+  } else if (kind === "sell" && round.carried !== body) return true;
   return arrived;
 }

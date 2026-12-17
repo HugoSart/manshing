@@ -20,6 +20,7 @@ const BEACH_TIME = 18;
 const LAND_LIMIT = 6;
 export const EPSILON = 1e-9;
 const SWIM_SPEED = 96;
+export const TOW_OFFSET = 22;
 
 export const vehicleApproach = tier => tier === 3 ? 0.75 : 0.675;
 export const vehicleDeparture = tier => tier === 3 ? 0.5 : 0.45;
@@ -50,15 +51,15 @@ function catchDistance(fish, body) {
   return Math.hypot(fish.x - body.x, fish.y - body.y);
 }
 
-export function canGrab(fish, body) {
-  return body.state === "settled" && catchDistance(fish, body) <= 29;
+export function canGrab(fish, body, scene) {
+  return body.state === "settled" && !inside(body, scene.bay) && catchDistance(fish, body) <= 29;
 }
 
-export function nearestCatch({ fish, catches }) {
+export function nearestCatch({ fish, catches }, scene) {
   let nearest = null;
   let best = Infinity;
   for (const body of catches) {
-    if (!canGrab(fish, body)) continue;
+    if (!canGrab(fish, body, scene)) continue;
     const distance = catchDistance(fish, body);
     if (distance < best) {
       nearest = body;
@@ -157,15 +158,26 @@ export function castClick(round, scene, point, mouth, sound) {
   }
 }
 
-function placeTow({ fish, carried }, scene) {
+function updateTow(round, scene, sound) {
+  const { fish, carried } = round;
   carried.y = clamp(fish.y + 4, scene.water + 15, scene.floor - 16);
-  carried.x = clamp(fish.x - fish.facing * 22, scene.edgeAt(carried.y - 10) + 10, scene.width - 11);
+  carried.x = clamp(fish.x - fish.facing * TOW_OFFSET, scene.edgeAt(carried.y - 10) + 10, scene.width - 11);
+  if (!inside(carried, scene.bay)) return;
+
+  const payout = catchPayout(carried);
+  round.carried = null;
+  round.catches = round.catches.filter(body => body !== carried);
+  round.pearls += payout;
+  round.stamp = round.time;
+  round.effects = round.effects.filter(e => e.kind !== "blocked" && e.body !== carried);
+  effect(round, "sale", carried.x, carried.y, 0.8, { payout });
+  sound("sale");
 }
 
 export function interactCatch(round, scene, target) {
   if (round.mode !== "play") return;
-  if (target && (round.carried || !round.catches.includes(target) || !canGrab(round.fish, target))) return;
-  const body = target || round.carried || nearestCatch(round);
+  if (target && (round.carried || !round.catches.includes(target) || !canGrab(round.fish, target, scene))) return;
+  const body = target || round.carried || nearestCatch(round, scene);
   if (!body) return;
   round.effects = round.effects.filter(e => e.kind !== "blocked" && e.body !== body);
   if (round.carried) {
@@ -176,7 +188,6 @@ export function interactCatch(round, scene, target) {
   } else {
     round.carried = body;
     phase(round, body, "tow");
-    placeTow(round, scene);
   }
 }
 
@@ -238,7 +249,7 @@ export function catchPayout(body) {
 
 function updateCatch(round, scene, body, dt, sound, restDepth) {
   const { state } = body;
-  if (state === "tow" || state === "settled") return true;
+  if (state === "tow" || state === "settled") return;
   const floor = scene.floor - restDepth;
   if (state === "launch") {
     const gravity = body.wet ? 145 : GRAVITY;
@@ -262,23 +273,13 @@ function updateCatch(round, scene, body, dt, sound, restDepth) {
     body.y += body.vy * dt;
   }
 
-  if (body.vy <= 0 || body.y < floor) return true;
+  if (body.vy <= 0 || body.y < floor) return;
   body.y = floor;
-  if (state === "released" && scene.inBay(body.x)) {
-    const payout = catchPayout(body);
-    round.pearls += payout;
-    round.stamp = round.time;
-    round.effects = round.effects.filter(e => e.body !== body);
-    effect(round, "sale", body.x, floor, 0.8, { payout });
-    sound("sale");
-    return false;
-  }
   if (state === "bounce") phase(round, body, "settled");
   else {
     phase(round, body, "bounce");
     body.vy = -36;
   }
-  return true;
 }
 
 function updateCitizens(round, scene, dt) {
@@ -358,8 +359,8 @@ export function stepRound(round, scene, dt, swim, sound, restDepth, destination)
   fish.x = clamp(fish.x + dx * scale, scene.swimLeft(fish.y), scene.swimRight);
   if (Math.abs(dx) > EPSILON) fish.facing = Math.sign(dx);
   updateCitizens(round, scene, dt);
-  if (round.carried) placeTow(round, scene);
-  round.catches = round.catches.filter(body => updateCatch(round, scene, body, dt, sound, restDepth));
+  if (round.carried) updateTow(round, scene, sound);
+  for (const body of round.catches) updateCatch(round, scene, body, dt, sound, restDepth);
   updateCast(round, dt, sound);
   rollArrival(round, scene);
   round.effects = round.effects.filter(e => e.end > round.time);
