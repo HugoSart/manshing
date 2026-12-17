@@ -80,7 +80,7 @@ export const locales = {
     ],
     touchLegend: [
       ["Toque na água", "Nadar"], ["Toque na areia", "Lançar"], ["Toque no aviso", "Puxar"],
-      ["Toque na captura", "Pegar / vender"], ["Toque no balcão", "Loja"],
+      ["Captura / área", "Pegar / vender"], ["Toque no balcão", "Loja"],
     ],
     objective: ["Objetivo: Ir para as nuvens", "Compre o balão"],
     failure: "Tarde demais", blocked: "Solte a captura para lançar", drop: "Captura solta",
@@ -111,11 +111,11 @@ export const locales = {
     close: "Cerrar", reveal: "Revelar", continue: "Continuar", enter: "Intro",
     legend: [
       ["WASD", "Nadar"], ["Ratón", "Apuntar a la arena"], ["Clic izquierdo", "Lanzar / tirar"],
-      ["E", "Agarrar / soltar"], ["Q", "Tienda (cerca)"],
+      ["E", "Agarrar / soltar"], ["Q", "Tienda (mostrador)"],
     ],
     touchLegend: [
       ["Toca el agua", "Nadar"], ["Toca la arena", "Lanzar"], ["Toca el aviso", "Tirar"],
-      ["Toca la captura", "Agarrar / vender"], ["Toca el puesto", "Tienda"],
+      ["Captura / zona", "Agarrar / vender"], ["Toca el puesto", "Tienda"],
     ],
     objective: ["Objetivo: Ir a las nubes", "Compra el globo"],
     failure: "Demasiado tarde", blocked: "Suelta la captura para lanzar", drop: "Captura liberada",

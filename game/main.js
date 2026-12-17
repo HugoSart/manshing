@@ -1,8 +1,9 @@
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
-import { advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
+import { BAITS, advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
-import { menuSubtitle, menuTitle, panelButtons, winMessage, worldRenderer } from "./render.js";
+import { menuTitle, panelButtons, worldRenderer } from "./render.js";
 import { finishTouchIntent, touchIntent } from "./touch.js";
+import { loadLocale, locales, saveLocale } from "./locales.js";
 
 function gameAudio() {
   let context;
@@ -64,6 +65,9 @@ function gameAudio() {
 
 const canvas = document.querySelector("canvas");
 const menuControls = [...document.querySelectorAll("#round-menu button")];
+const storage = () => window.localStorage;
+let locale = loadLocale(storage, navigator.languages?.length ? navigator.languages : [navigator.language || "en"]);
+document.documentElement.lang = locale;
 async function start() {
   const art = await loadArt();
   const scene = sceneGeometry(art.atlas);
@@ -80,6 +84,7 @@ async function start() {
   let pearlCodeStarted = 0;
   let pointer = null;
   let pointerPress = null;
+  let menuPress = null;
   let touchPress = null;
   let intent = null;
   let cues = null;
@@ -87,39 +92,71 @@ async function start() {
   let keyPress = null;
   let carry = 0;
   let previous = performance.now();
-  const controlsLabel = canvas.getAttribute("aria-label");
+  const currentActions = () => panelButtons(round, locale);
+  let canvasLabel;
 
-  function modeChanged(previousMode) {
-    audio.stopShopText();
-    pressed.clear();
-    pearlCodeIndex = 0;
-    pointer = pointerPress = keyPress = null;
-    touchPress = intent = cues = null;
-    carry = 0;
-    previous = performance.now();
+  function updateCanvasName() {
+    const copy = locales[locale];
+    let name = copy.controls;
+    if (round.mode === "menu") name = `${menuTitle}. ${copy.subtitle}. ${copy.play}. ${name}`;
+    else if (round.mode === "win") name = `${copy.victory.join(" ")} ${copy.ok}`;
+    else if (round.hasLine && round.mode !== "ascent") {
+      name += ` ${copy.pearls(round.pearls)}. ${copy.lineReward}. ${copy.items[BAITS[round.tier - 1]]}. ${copy.objective.join(". ")}.`;
+    }
+    if (name === canvasLabel) return;
+    canvasLabel = name;
+    canvas.setAttribute("aria-label", name);
+  }
+
+  function updateControls(previousMode, moveFocus = true) {
     const single = round.mode === "menu" || round.mode === "win";
-    const actions = panelButtons(round);
+    const actions = currentActions();
+    updateCanvasName();
     canvas.tabIndex = round.mode === "paused" ? -1 : 0;
     canvas.setAttribute("role", single ? "button" : "img");
-    canvas.setAttribute("aria-label", round.mode === "menu" ?
-      `${menuTitle}. ${menuSubtitle}. ${actions[0].caption}. ${controlsLabel}` :
-      round.mode === "win" ? `${winMessage} ${actions[0].caption}` : controlsLabel);
     for (const control of menuControls) {
       const action = actions.find(item => item.id === control.dataset.action);
       control.hidden = !action;
       if (!action) continue;
       const [x, y, w, h] = action.bounds;
       control.setAttribute("aria-label", action.caption);
+      if (action.locale) {
+        control.setAttribute("lang", action.locale);
+        control.setAttribute("aria-pressed", String(action.selected));
+      }
       Object.assign(control.style, {
         left: `${100 * x / scene.width}%`, top: `${100 * y / scene.height}%`,
         width: `${100 * w / scene.width}%`, height: `${100 * h / scene.height}%`,
       });
-      if (action.id === "resume" || previousMode === "paused") control.focus({ preventScroll: true });
+      if (moveFocus && (action.id === "resume" || previousMode === "paused")) {
+        control.focus({ preventScroll: true });
+      }
     }
-    if (single) canvas.focus({ preventScroll: true });
+    if (moveFocus && single) canvas.focus({ preventScroll: true });
+  }
+
+  function modeChanged(previousMode) {
+    audio.stopShopText();
+    pressed.clear();
+    pearlCodeIndex = 0;
+    pointer = pointerPress = keyPress = null;
+    menuPress = touchPress = intent = cues = null;
+    carry = 0;
+    previous = performance.now();
+    updateControls(previousMode);
   }
 
   function activate(id) {
+    const language = currentActions().find(action => action.id === id)?.locale;
+    if (language) {
+      saveLocale(storage, language);
+      if (language === locale) return;
+      relocalizeShop(round, locales[locale].dialogue, locales[language].dialogue);
+      locale = language;
+      document.documentElement.lang = locale;
+      updateControls(undefined, false);
+      return;
+    }
     const previousMode = round.mode;
     if (id === "play" || id === "reset") round = freshRound(scene);
     else if (id === "menu") round.mode = "paused";
@@ -128,7 +165,7 @@ async function start() {
     else if (id === "close") toggleShop(round, scene);
     else if (id === "advance") {
       audio.stopShopText();
-      advanceShop(round);
+      advanceShop(round, locales[locale].dialogue);
     }
     else buy(round, id, audio.play);
     if (round.mode !== previousMode) modeChanged(previousMode);
@@ -140,7 +177,7 @@ async function start() {
     canvas.style.height = height + "px";
     canvas.style.imageRendering = width < scene.width ? "auto" : "pixelated";
     pointer = pointerPress = null;
-    touchPress = cues = null;
+    menuPress = touchPress = cues = null;
   }
   function map(event) {
     return pointerAt(event.clientX, event.clientY, canvas.getBoundingClientRect(),
@@ -153,7 +190,7 @@ async function start() {
     pressed.clear();
     pearlCodeIndex = 0;
     pointer = pointerPress = keyPress = null;
-    touchPress = intent = null;
+    menuPress = touchPress = intent = null;
   });
   canvas.addEventListener("blur", () => { keyPress = null; });
   canvas.addEventListener("pointermove", event => {
@@ -165,31 +202,36 @@ async function start() {
   for (const control of menuControls) {
     const { action: id } = control.dataset;
     control.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || !event.isPrimary) return;
       touch = event.pointerType === "touch";
       pointerPress = touchPress = null;
+      menuPress = { id, pointerId: event.pointerId };
     });
     control.addEventListener("pointermove", event => {
       if (event.pointerType !== "touch") pointer = map(event);
     });
     control.addEventListener("pointerleave", () => { pointer = null; });
     control.addEventListener("click", event => {
-      if (control.hidden || (event.detail > 0 && !hitAction(id, map(event)))) return;
+      const press = menuPress;
+      menuPress = null;
+      if (control.hidden || (event.detail > 0 && (press?.id !== id || !hitAction(id, map(event))))) return;
       audio.unlock();
       activate(id);
     });
   }
   canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !event.isPrimary) return;
+    menuPress = null;
+    touch = event.pointerType === "touch";
     if (round.mode === "paused") {
       event.preventDefault();
       return;
     }
     const point = map(event);
     if (!point) return;
-    touch = event.pointerType === "touch";
     audio.unlock();
-    const action = panelButtons(round).find(item => !item.disabled && inside(point, item.bounds));
-    if (action?.id === "menu") return;
+    const action = currentActions().find(item => !item.disabled && inside(point, item.bounds));
+    if (action?.id === "menu" || action?.locale) return;
     if (touch) {
       pointer = null;
       touchPress = { id: action?.id, pointerId: event.pointerId, point, cues,
@@ -203,7 +245,7 @@ async function start() {
     } else if (action) pointerPress = { id: action.id, pointerId: event.pointerId };
   });
   function hitAction(id, point) {
-    return panelButtons(round).some(item => item.id === id && !item.disabled && inside(point, item.bounds));
+    return currentActions().some(item => item.id === id && !item.disabled && inside(point, item.bounds));
   }
   window.addEventListener("pointerup", event => {
     if (event.button !== 0) return;
@@ -225,6 +267,7 @@ async function start() {
     if (hitAction(id, map(event))) activate(id);
   });
   window.addEventListener("pointercancel", event => {
+    if (menuPress?.pointerId === event.pointerId) menuPress = null;
     if (pointerPress?.pointerId === event.pointerId) pointerPress = null;
     if (touchPress?.pointerId === event.pointerId) touchPress = null;
   });
@@ -259,7 +302,7 @@ async function start() {
       event.preventDefault();
       if (!event.repeat && !keyPress) {
         audio.unlock();
-        keyPress = { name, id: panelButtons(round)[0].id };
+        keyPress = { name, id: currentActions()[0].id };
       }
       return;
     }
@@ -305,13 +348,14 @@ async function start() {
       if (moving && finishTouchIntent(round, scene, moving)) intent = null;
       if (round.mode !== previousMode) modeChanged(previousMode);
     }
-    if (!document.hidden) stepShop(round, elapsed, audio.play);
+    if (!document.hidden) stepShop(round, elapsed, audio.play, locales[locale].dialogue);
     if (round.mode === "ascent" && !document.hidden) {
       stepAscent(round, elapsed);
       if (round.mode === "win") modeChanged();
     }
+    updateCanvasName();
     cues = render(round, touchPress?.id ? touchPress.point : pointer, document.activeElement === canvas,
-      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch);
+      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch, locale);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -319,7 +363,7 @@ async function start() {
 
 start().catch(error => {
   const message = document.createElement("p");
-  message.textContent = "Could not load Manshing. Serve the repository over HTTP. " + error.message;
+  message.textContent = locales[locale].loadError + " " + error.message;
   canvas.replaceWith(message);
   console.error(error);
 });

@@ -377,6 +377,13 @@ export function isShopReward(round) {
   return round.mode === "lineReward" || round.mode === "baitReward";
 }
 
+export function relocalizeShop(round, before, after) {
+  if (round.hasLine || round.shopEntry === undefined) return;
+  const entry = round.shopEntry;
+  const progress = Math.min(1, round.shopReveal / before[entry].length);
+  round.shopReveal = progress * after[entry].length;
+}
+
 export function stepShop(round, elapsed, sound, dialogue = SHOP_DIALOGUE) {
   if (isShopReward(round)) {
     round.rewardAge += elapsed;
