@@ -6,7 +6,20 @@ import {
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 import { languages, locales } from "./locales.js";
 
-const objective = [8, 234, 200, 28];
+const hudLeft = 8;
+const hudTop = 206;
+const objective = [hudLeft, 234, 200, 28];
+const gearHalf = [
+  ".......####.......",
+  "..##...####...##..",
+  ".####..####..####.",
+  ".#####.####.#####.",
+  "..##############..",
+  "...############...",
+  "...####....####...",
+  "######......######",
+  "######......######",
+].map(row => [...row.matchAll(/#+/g)].map(run => [run.index, run[0].length]));
 const lineIcon = [
   "....####....",
   "...#++++#...",
@@ -25,7 +38,7 @@ const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
-const menuButton = { id: "menu", bounds: [8, 206, 64, 24] };
+const menuButton = { id: "menu", bounds: [hudLeft, hudTop - 32, 28, 28] };
 function menuRow(actions) {
   const width = 88;
   const gap = 8;
@@ -127,6 +140,20 @@ export function worldRenderer(canvas, art, scene) {
       centered(input, 136 + width / 2, y + 2);
       text(action, 244, y + 2);
     });
+  }
+
+  function drawMenuGear(pointer) {
+    const [x, y] = menuButton.bounds;
+    const color = inside(pointer, menuButton.bounds) ? amber : foam;
+    const top = y + 5;
+    const bottom = top + 2 * gearHalf.length - 1;
+    for (const [row, runs] of gearHalf.entries()) {
+      for (const [start, width] of runs) {
+        const left = x + 5 + start;
+        rect(left, top + row, width, 1, color);
+        rect(left, bottom - row, width, 1, color);
+      }
+    }
   }
 
   function ascent({ fish, ascent: age }) {
@@ -320,7 +347,7 @@ export function worldRenderer(canvas, art, scene) {
     const pose = fishPose(assets, round);
     const fishBounds = box(fish.x, fish.y, 28, 20);
     const hud = round.hasLine && round.mode !== "win"
-      ? [76, 206, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
+      ? [hudLeft, hudTop, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
       : null;
     const showObjective = (playable || round.mode === "paused") && round.hasLine;
     const used = [fishBounds, scene.bay];
@@ -540,7 +567,7 @@ export function worldRenderer(canvas, art, scene) {
       text(copy.objective[0], x + 5, y + 3, amber, 9);
       text(copy.objective[1], x + 5, y + 15, foam, 9);
     }
-    if (playable) button(actions[0], pointer, false, held);
+    if (playable) drawMenuGear(pointer);
     if (round.mode === "paused") {
       drawOrigin("ui/ui_shop_scrim");
       drawMenu(actions, copy, pointer, false, held, touch);
