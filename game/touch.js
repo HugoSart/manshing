@@ -3,7 +3,8 @@ import { EPSILON, TOW_OFFSET, canGrab, castClick, interactCatch, toggleShop } fr
 
 export function touchIntent(round, scene, point, cues, mouth, sound) {
   if (!point || round.mode !== "play") return null;
-  if (round.carried && (inside(point, scene.bay) || (cues?.sale && inside(point, cues.sale)))) {
+  if (round.carried && (inside(point, scene.bay) || inside(point, scene.bayStripe) ||
+      (cues?.sale && inside(point, cues.sale)))) {
     const [x, y, width, height] = scene.bay;
     const center = x + width / 2;
     // Swim beyond the center so the trailing human reaches it from either side.
@@ -20,7 +21,7 @@ export function touchIntent(round, scene, point, cues, mouth, sound) {
     let selected;
     let best = Infinity;
     for (const { body, bounds } of cues?.catches ?? []) {
-      if (body.state !== "settled" || inside(body, scene.bay) || !inside(point, bounds)) continue;
+      if (body.state !== "settled" || !inside(point, bounds)) continue;
       const distance = Math.hypot(point.x - body.x, point.y - body.y);
       if (distance <= best) {
         best = distance;
@@ -48,8 +49,8 @@ export function finishTouchIntent(round, scene, intent) {
   const arrived = Math.hypot(fish.x - destination.x, fish.y - destination.y) <= EPSILON;
   if (kind === "grab") {
     if (round.carried || !round.catches.includes(body) || body.state !== "settled") return true;
-    if (canGrab(fish, body, scene)) {
-      interactCatch(round, scene, body);
+    if (canGrab(fish, body)) {
+      interactCatch(round, body);
       return true;
     }
   } else if (kind === "shop" && inside(fish, scene.shopZone)) {

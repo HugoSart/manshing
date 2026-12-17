@@ -80,7 +80,7 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
     width, height, sandY, water, floor, edgeAt, parking, entrance, castTarget, solidGround,
     swimTop, swimBottom, swimLeft, swimRight, swimTarget,
     sand: [left, sandY, right - left, water - sandY],
-    bay: [bayX, floor - storefrontHeight, bayWidth, storefrontHeight + bayHeight],
+    bay: [bayX, floor - storefrontHeight, bayWidth, storefrontHeight],
     bayStripe: [bayX, floor, bayWidth, bayHeight],
     counter: [cx, cy], keeper: fixture("keeper"), register: fixture("register"),
     shopZone: [cx - 22, cy - 27, 62, 37],

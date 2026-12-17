@@ -52,15 +52,15 @@ function catchDistance(fish, body) {
   return Math.hypot(fish.x - body.x, fish.y - body.y);
 }
 
-export function canGrab(fish, body, scene) {
-  return body.state === "settled" && !inside(body, scene.bay) && catchDistance(fish, body) <= 29;
+export function canGrab(fish, body) {
+  return body.state === "settled" && catchDistance(fish, body) <= 29;
 }
 
-export function nearestCatch({ fish, catches }, scene) {
+export function nearestCatch({ fish, catches }) {
   let nearest = null;
   let best = Infinity;
   for (const body of catches) {
-    if (!canGrab(fish, body, scene)) continue;
+    if (!canGrab(fish, body)) continue;
     const distance = catchDistance(fish, body);
     if (distance < best) {
       nearest = body;
@@ -191,10 +191,10 @@ function updateTow(round, scene, sound) {
   sound("sale");
 }
 
-export function interactCatch(round, scene, target) {
+export function interactCatch(round, target) {
   if (round.mode !== "play") return;
-  if (target && (round.carried || !round.catches.includes(target) || !canGrab(round.fish, target, scene))) return;
-  const body = target || round.carried || nearestCatch(round, scene);
+  if (target && (round.carried || !round.catches.includes(target) || !canGrab(round.fish, target))) return;
+  const body = target || round.carried || nearestCatch(round);
   if (!body) return;
   round.effects = round.effects.filter(e => e.kind !== "blocked" && e.body !== body);
   if (round.carried) {

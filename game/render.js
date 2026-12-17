@@ -439,7 +439,7 @@ export function worldRenderer(canvas, art, scene) {
         actor(body, "settle", age, body.x, body.y, body.facing);
         const bounds = box(body.x, body.y + 1, 30, 18);
         used.push(bounds);
-        if (playable && body.state === "settled" && !inside(body, scene.bay)) cues.catches.push({ body, bounds });
+        if (playable && body.state === "settled") cues.catches.push({ body, bounds });
       }
     }
     drawOrigin("scene/shop_bay_marker");
@@ -503,7 +503,7 @@ export function worldRenderer(canvas, art, scene) {
         const target = e.kind === "blocked" ? fishBounds : box(e.x, e.y - 1, 18, 14);
         label(used, e.kind, target, copy[e.kind], { coral: e.kind !== "drop" });
       }
-      const grab = !carried && nearestCatch(round, scene);
+      const grab = !carried && nearestCatch(round);
       if (carried) {
         label(used, "drop-action", fishBounds, touch ? copy.tapSell : copy.keyDrop);
       } else if (grab) {
