@@ -35,8 +35,37 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
     const [bottom, near] = shore[index];
     return far + (near - far) * (depth - top) / (bottom - top);
   }
+  const swimTop = water + 13;
+  const swimBottom = floor - 11;
+  const swimLeft = y => edgeAt(y - 10) + 14;
+  const swimRight = width - 14;
+  const swimEdge = [swimTop, ...shore.map(([y]) => y + 10)
+    .filter(y => y > swimTop && y < swimBottom), swimBottom];
+  function swimTarget(point) {
+    const y = clamp(point.y, swimTop, swimBottom);
+    if (point.x >= swimLeft(y)) return { x: Math.min(point.x, swimRight), y };
+    let nearest;
+    let best = Infinity;
+    // Project onto each segment of the sloped swim boundary.
+    for (let i = 1; i < swimEdge.length; i++) {
+      const top = swimEdge[i - 1];
+      const bottom = swimEdge[i];
+      const x = swimLeft(top);
+      const dx = swimLeft(bottom) - x;
+      const dy = bottom - top;
+      const t = clamp(((point.x - x) * dx + (point.y - top) * dy) / (dx * dx + dy * dy), 0, 1);
+      const candidate = { x: x + t * dx, y: top + t * dy };
+      const distance = Math.hypot(point.x - candidate.x, point.y - candidate.y);
+      if (distance < best) {
+        best = distance;
+        nearest = candidate;
+      }
+    }
+    return nearest;
+  }
   return {
     width, height, sandY, water, floor, edgeAt, parking, entrance,
+    swimTop, swimBottom, swimLeft, swimRight, swimTarget,
     sand: [left, sandY, right - left, water - sandY],
     bay: [bayX, floor, bayWidth, bayHeight],
     inBay: x => x >= bayX && x < bayX + bayWidth,

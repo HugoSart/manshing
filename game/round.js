@@ -24,6 +24,7 @@ const ARRIVAL_INTERVAL = 6;
 const BEACH_TIME = 18;
 const LAND_LIMIT = 6;
 export const EPSILON = 1e-9;
+const SWIM_SPEED = 96;
 
 export const vehicleApproach = tier => tier === 3 ? 0.75 : 0.675;
 export const vehicleDeparture = tier => tier === 3 ? 0.5 : 0.45;
@@ -49,13 +50,21 @@ export function freshRound(scene, random = Math.random) {
   return round;
 }
 
+function catchDistance(fish, body) {
+  return Math.hypot(fish.x - body.x, fish.y - body.y);
+}
+
+export function canGrab(fish, body) {
+  return body.state === "settled" && catchDistance(fish, body) <= 29;
+}
+
 export function nearestCatch({ fish, catches }) {
   let nearest = null;
   let best = Infinity;
   for (const body of catches) {
-    if (body.state !== "settled") continue;
-    const distance = Math.hypot(fish.x - body.x, fish.y - body.y);
-    if (distance <= 29 && distance < best) {
+    if (!canGrab(fish, body)) continue;
+    const distance = catchDistance(fish, body);
+    if (distance < best) {
       nearest = body;
       best = distance;
     }
@@ -139,9 +148,10 @@ function placeTow({ fish, carried }, scene) {
   carried.x = clamp(fish.x - fish.facing * 22, scene.edgeAt(carried.y - 10) + 10, scene.width - 11);
 }
 
-export function interactCatch(round, scene) {
+export function interactCatch(round, scene, target) {
   if (round.mode !== "play") return;
-  const body = round.carried || nearestCatch(round);
+  if (target && (round.carried || !round.catches.includes(target) || !canGrab(round.fish, target))) return;
+  const body = target || round.carried || nearestCatch(round);
   if (!body) return;
   round.effects = round.effects.filter(e => e.kind !== "blocked" && e.body !== body);
   if (round.carried) {
@@ -320,15 +330,18 @@ function rollArrival(round, scene) {
   round.arrival = { citizen, start: round.time };
 }
 
-export function stepRound(round, scene, dt, swim, sound, restDepth) {
+export function stepRound(round, scene, dt, swim, sound, restDepth, destination) {
   if (round.mode !== "play") return;
   round.time += dt;
   const { fish } = round;
-  const magnitude = Math.hypot(swim.x, swim.y) || 1;
-  fish.y = clamp(fish.y + swim.y * 96 * dt / magnitude, scene.water + 13, scene.floor - 11);
-  fish.x = clamp(fish.x + swim.x * 96 * dt / magnitude,
-    scene.edgeAt(fish.y - 10) + 14, scene.width - 14);
-  if (swim.x) fish.facing = Math.sign(swim.x);
+  const dx = destination ? destination.x - fish.x : swim.x;
+  const dy = destination ? destination.y - fish.y : swim.y;
+  const distance = Math.hypot(dx, dy);
+  const travel = SWIM_SPEED * dt;
+  const scale = destination && distance <= travel ? 1 : travel / (distance || 1);
+  fish.y = clamp(fish.y + dy * scale, scene.swimTop, scene.swimBottom);
+  fish.x = clamp(fish.x + dx * scale, scene.swimLeft(fish.y), scene.swimRight);
+  if (Math.abs(dx) > EPSILON) fish.facing = Math.sign(dx);
   updateCitizens(round, scene, dt);
   if (round.carried) placeTow(round, scene);
   round.catches = round.catches.filter(body => updateCatch(round, scene, body, dt, sound, restDepth));

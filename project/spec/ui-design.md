@@ -62,7 +62,7 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 │ Frozen scene                                                  │
 │                                                               │
 │             ┌──────────────────────────────────┐             │
-│             │ Shop                  Q · Close  │             │
+│             │ Shop               Q   [Close]   │             │
 │             │ Baits                            │             │
 │             │ [icon] Hamburguer       ✓ Bought │             │
 │             │ [icon] Sneaker      75 [Need 63] │             │
@@ -75,7 +75,7 @@ The bait prompt sits beside the reach pose above the sand. Fish prompts travel w
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Place the 256 × 200 catalog at (112, 49) above the frozen scene, with the balance in the lower-left footer. The dialogue uses its 256 × 140 frame at (112, 65). Apply an even Ink scrim behind each opaque panel and draw the HUD above the scrim. Keep the bay and shop recognizable along the right and lower edges. Constrain purchase clicks to enabled button bounds.
+Place the 256 × 200 catalog at (112, 49) above the frozen scene, with the balance in the lower-left footer. The dialogue uses its 256 × 140 frame at (112, 65). Apply an even Ink scrim behind each opaque panel and draw the HUD above the scrim. Keep the bay and shop recognizable along the right and lower edges. Show a **Close** button on both panels and accept purchases only within enabled button bounds.
 
 ### Balloon ascent and win
 
@@ -107,7 +107,7 @@ Place the reel cue first, then timed results or payout, then action prompts. Sup
 | Invalid aim with the Manshing Line while idle and empty-handed | Slashed 9 × 9 reticle over non-sand inside the playfield. Coral accent with an Ink edge and Foam slash. | Return to sand, leave the canvas, or leave idle aim. |
 | Cast preview on valid sand | Short dotted segment approaching the reticle from the fish side, with light and dark pixels. Leave a gap around the reticle and the nearest face or hand. | Hide with the valid reticle. |
 | Active cast | Draw a 1 px line core from mouth to bait with contrast against the local scene. Keep it slack during travel, the 2-second rest, and the chosen walker's approach. Keep the bait silhouette visible. Early clicks leave this state active. | Straighten the line on tug. Retract on no candidate, failure, or successful reel. Restore aim when idle and eligible. |
-| Tug opens the 1.25-second reel window | Bob an outlined Amber exclamation mark beside the bait and reaching hand. Put `Click to reel` and a 48 × 4 timer there on one Ink plate. Start full on the tug ping. Shrink fill from right to left in proportion to remaining gameplay time while the track stays visible. | A fresh click resolves the attempt, or the empty timer resolves to Too late. Remove the mark, timer, and prompt on resolution. |
+| Tug opens the 1.25-second reel window | Bob an outlined Amber exclamation mark beside the bait and reaching hand. Put `Click to reel` or `Tap to reel` and a 48 × 4 timer there on one Ink plate. Start full on the tug ping. Shrink fill from right to left in proportion to remaining gameplay time while the track stays visible. | A fresh click or tap on the marker or prompt resolves the attempt, or the empty timer resolves to Too late. Remove the mark, timer, and prompt on resolution. |
 | Reel window expires | Coral-edged `Too late` chip by the last bait location. | Hold for 1.0 gameplay second or until superseded by a new reel cue. |
 | Reel within the first 0.30 gameplay seconds | Show a compact animated `Critical Catch` chip with Amber text and sparkles at the top center, and play a celebratory chime. | Dismiss after 1 gameplay second. Keep play active. |
 | Carrying a catch | Use the fish-side `E · Drop` chip and hide aim marks. An attempted cast adds `Drop catch to cast` at the fish for 1.0 gameplay second. Carrying and the blocked click preserve the tow. | Clear the blocked message on release or timeout. |
@@ -121,11 +121,11 @@ Pause world cue clocks with the playfield. Hide contextual labels and target mar
 
 ## Shop interaction and states
 
-Q opens the introduction or purchase panel inside the counter's interaction zone. The fish holds position while either is open, so Q closes it from the same zone. Pause movement, catches, arrivals, active casts, and gameplay timers during the introduction, reward, and purchases. Route pointer clicks exclusively to enabled purchase buttons while shopping. Require a fresh click for any subsequent cast or reel.
+Q opens the introduction or purchase panel inside the counter's interaction zone. Tapping the counter approaches that zone and opens the panel on arrival. The fish holds position while either panel is open. Q or **Close** dismisses it. Pause movement, catches, arrivals, active casts, and gameplay timers during the introduction, rewards, and purchases. Route taps and clicks to the active panel's enabled controls and require a fresh gesture after close.
 
-While the introduction is pending, bob a yellow exclamation mark above the counter during play and hide all aim marks. The dialogue uses the shop frame and scrim, with each of the six entries wrapped to the full text area and `Enter · Continue` at the bottom. Reveal each entry letter by letter with the existing short text sound. Q stops the sound and closes the conversation. Reopening resumes the same entry and reveal progress. A fresh Enter finishes the current entry or, once it is complete, advances to the next.
+While the introduction is pending, bob a yellow exclamation mark above the counter during play and hide all aim marks. The dialogue uses the shop frame and scrim, with each of the six entries wrapped to the full text area. A single button shows **Reveal** while the entry is typing and **Continue** when it finishes. Reveal each entry letter by letter with the existing short text sound. Q and **Close** stop the sound and close the conversation. Reopening resumes the same entry and reveal progress. A fresh Enter performs the same action as the button.
 
-Advancing past the sixth entry opens the centered Manshing Line reveal. A fresh Enter opens a separate centered Hamburguer reveal using the existing bait sprite and starts its animation from zero. Use the same frame and `Enter · Continue` prompt for both reveals. Held Enter, Q, and clicks leave either reward in place. Hide the gameplay HUD and objective at startup, throughout dialogue, and through both reveals. A second fresh Enter returns to play, removes the shop marker, unlocks casting, and shows the HUD and objective with the copy `Objective: Go to the clouds` and `Buy the Balloon`. Reserve the visible HUD and objective plates when placing contextual prompts. Later Q interactions open the purchase panel directly.
+Advancing past the sixth entry opens the centered Manshing Line reveal. A fresh Enter or **Continue** gesture opens a separate centered Hamburguer reveal using the existing bait sprite and starts its animation from zero. Give both reveals their own **Continue** action. Hide the gameplay HUD and objective at startup, throughout dialogue, and through both reveals. Confirming the Hamburguer returns to play, removes the shop marker, unlocks casting, and shows the HUD and objective with the copy `Objective: Go to the clouds` and `Buy the Balloon`. Reserve the visible HUD and objective plates when placing contextual prompts. Later counter interactions open the purchase panel directly.
 
 Keep all four rows visible with fixed positions. Each row contains a native sprite in a 16 × 16 slot and the item name. Paid items show a pearl icon and the full price. Unowned items use a 64 × 24 action button. Owned items show a check mark and `Bought` in the action column. Clicks and hover feedback apply only to enabled purchase buttons.
 
