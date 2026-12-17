@@ -55,7 +55,7 @@ const languageBounds = {
 const languageActions = languages.map(({ id, name }) => ({
   id: "locale-" + id, locale: id, caption: name, bounds: languageBounds[id],
 }));
-const okButton = { id: "ok", bounds: [196, 137, 88, 24] };
+const okButton = { id: "ok", bounds: [196, 143, 88, 24] };
 const dialogueClose = { id: "close", bounds: [292, 68, 64, 24] };
 const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
 const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
@@ -585,8 +585,8 @@ export function worldRenderer(canvas, art, scene) {
       text(copy.balance, 144, 224, foam, 9);
       text(String(round.pearls), 204, 222, pearl, 14);
     } else if (round.mode === "win") {
-      drawOrigin("ui/ui_panel_win");
-      copy.victory.forEach((line, index) => centered(line, 240, 108 + index * 12, 9));
+      panel("ui/ui_panel_win", 88, 97, 304);
+      copy.victory.forEach((line, index) => centered(line, 240, 105 + index * 12, 9));
       button(actions[0], pointer, focused, held);
       return;
     }
