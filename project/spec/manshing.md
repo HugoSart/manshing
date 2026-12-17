@@ -4,13 +4,13 @@
 
 Manshing flips fishing around. You play a fish at the edge of a beach, cast irresistible junk onto the sand, and reel the humans who take the bait into the sea. Haul your catches to an underwater shop, trade them for pearls, and buy a balloon to escape into the sky.
 
-Manshing is a single-player, 2D pixel-art browser game played on a fixed side-view screen with a mouse and keyboard. A first round should take roughly four to six minutes. The joke is how seriously everyone takes the reverse-fishing economy, from the beachgoers chasing status symbols to the shopkeeper ringing up a cartwheeling customer.
+Manshing is a single-player, 2D pixel-art browser game played on a fixed side-view screen with touch or a mouse and keyboard. A first round should take roughly four to six minutes. The joke is how seriously everyone takes the reverse-fishing economy, from the beachgoers chasing status symbols to the shopkeeper ringing up a cartwheeling customer.
 
 ## Round flow
 
-The fish starts with casting locked. A floating yellow exclamation mark guides the player to the underwater shop. Press Q near the counter to meet the shopkeeper and advance through six entries with Enter. The final entry leads to the centered Manshing Line reveal. A fresh Enter opens the centered Hamburguer reveal from the start of its animation. Another fresh Enter equips the starter bait, unlocks casting, removes the shop marker, and activates the HUD and **Go to the clouds** objective with the task **Buy the Balloon**.
+The fish starts with casting locked. A floating yellow exclamation mark guides the player to the underwater shop. Tap the counter or press Q near it, then advance through six entries with **Reveal** and **Continue** or Enter. The final entry leads to the centered Manshing Line reveal. Confirm it to open the centered Hamburguer reveal from the start of its animation. Confirm the Hamburguer to equip the starter bait, unlock casting, remove the shop marker, and activate the HUD and **Go to the clouds** objective with the task **Buy the Balloon**.
 
-Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. After the introduction, Q opens the purchase panel directly. The player can buy either higher-tier bait for better payouts or save for the 500-pearl balloon.
+Catching and selling the first human teaches the full loop. As more beachgoers arrive, the player reads their accessories, aims near the one they want, and decides whether to make another catch or carry one to the shop. After the introduction, interacting with the counter opens the purchase panel directly. The player can buy either higher-tier bait for better payouts or save for the 500-pearl balloon.
 
 The player swims freely between the casting area, the seafloor, and the shop. A missed cast costs time. Pearls and catches already on the seabed stay available, and the round continues until the player buys the balloon.
 
@@ -28,14 +28,21 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 | Left click | Cast at a valid target when idle. Click again during the tug prompt to reel in. |
 | E | Grab the nearest settled catch in reach or drop the one you are carrying. Show the relevant prompt. |
 | Q | At the counter, open or close the introduction or purchase panel. Closing the introduction preserves the current entry and reveal progress. |
-| Enter | Finish typing the current entry or advance a completed entry. Confirm each item reveal with a fresh press. Held Enter, Q, and clicks leave the reward sequence in place. |
+| Enter | Finish typing the current entry or advance a completed entry. Confirm each item reveal with a fresh press. Activate focused **Play** and **OK** with Enter or Space. |
+| Tap empty water or inert scenery | Swim to the tapped point or the closest point within the swim area, then stop. |
+| Tap valid sand or the tug cue | Cast from the current mouth position or reel during the tug window. The visible timer prompt and yellow tug marker accept the reel tap. |
+| Tap a settled human or the marked bay | Approach and grab the selected human. While towing, tap the bay to approach and release the catch over the sale floor. The bay takes priority where it overlaps the counter target. |
+| Tap the counter or shop marker | Approach and open the dialogue or catalog. |
+| Tap a panel control | Activate **Play**, **Reveal**, **Continue**, **Close**, an enabled **Buy**, or victory **OK**. Each dialogue action and reward confirmation takes a separate tap. |
+
+Only the newest gameplay tap stays pending. Changing screens or starting a fresh round clears it. Taps outside the canvas are ignored, and panel taps stay within the panel controls.
 
 ## Cast and catch
 
-1. After confirming both starter rewards, a fresh click casts one reusable bait on a line to the mouse target. Allow only one active line. While the fish carries a human, casting is unavailable.
+1. After confirming both starter rewards, a tap or click on the sand casts one reusable bait on a line to the input target. Allow only one active line. While the fish carries a human, casting is unavailable.
 2. After the bait has rested for **2 seconds**, pick the closest walker whose tier is at most the launch bait's tier, using horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If no compatible walker is available, retract the bait quietly and return to idle.
-3. The chosen beachgoer walks to the bait, reaches for it, and opens a **1.25-second** reel window. Show a bobbing exclamation mark, a shrinking timer, a taut line, and the prompt **Click to reel**. The player can continue to swim during the cast. Early clicks leave the cast active.
-4. A fresh click in the window succeeds. A reel within the first **0.30 gameplay seconds** is a critical catch, with a brief animated **Critical Catch** popup, a celebratory chime, and double the normal sale payout. An expired window shows **Too late**, returns the human to wandering, and retracts the bait.
+3. The chosen beachgoer walks to the bait, reaches for it, and opens a **1.25-second** reel window. Show a bobbing exclamation mark, a shrinking timer, a taut line, and the reel prompt. The player can continue to swim during the cast. Early clicks leave the cast active.
+4. A fresh click or a tap on the visible tug cue in the window succeeds. A reel within the first **0.30 gameplay seconds** is a critical catch, with a brief animated **Critical Catch** popup, a celebratory chime, and double the normal sale payout. An expired window shows **Too late**, returns the human to wandering, and retracts the bait.
 5. On success, the fish snaps the line back. Apply an upward and seaward impulse to send the human into a spinning arc over the shoreline. Gravity brings them down, water entry adds drag and a splash, and the ocean floor stops the fall with a small bounce before settling. Tune the launch to land in the reachable middle of the seafloor. Reset the line so the player can cast again while a previous catch is on the floor.
 
 Higher-tier walkers continue their stroll past lower-tier bait. The selected walker's approach begins with a double take and a short beeline so the player can see who took interest before the reel prompt. A successful reel starts with an exaggerated slingshot snap that carries into the human's aerial tumble.
@@ -44,7 +51,7 @@ Higher-tier walkers continue their stroll past lower-tier bait. The selected wal
 
 - A human becomes collectible after settling on the seafloor. Settled catches linger indefinitely and stay where they landed while the fish swims away or collects another one. A dazed blink and a contextual **E · Grab** prompt distinguish a ready catch from a falling one.
 - The fish can carry one human, who trails visibly behind it. When several catches are in range, the prompt highlights the nearest one. Pressing E while carrying releases the current catch. The fish can pick it up again after it settles.
-- Tow the catch over the shop's marked drop bay to see **Sell human for $X** and press E to release it. The floor inside the bay is the point of sale. A catch that lands elsewhere stays on the seabed. A fish swimming through the bay with a catch still in tow keeps carrying it.
+- Tow the catch over the shop's marked drop bay to see **Sell human for $X** and press E to release it. On touch, tap the stripe to approach and release the catch. The floor inside the bay is the point of sale. A catch that lands elsewhere stays on the seabed. A fish swimming through the bay with a catch still in tow keeps carrying it.
 - On a valid impact, the shopkeeper rings up the sale, the catch disappears in a bubble pop, the payout floats up over the floor, and the pearl balance rises. Each catch earns one payout based on the citizen's tier. The critical bonus stays with the catch through landing, towing, and recovery.
 
 ## Citizens and bait

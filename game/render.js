@@ -26,18 +26,31 @@ const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
 const playButton = { id: "play", bounds: [196, 101, 88, 24], caption: "Play" };
 const okButton = { id: "ok", bounds: [196, 137, 88, 24], caption: "OK" };
+const dialogueClose = { id: "close", bounds: [292, 68, 64, 24], caption: "Close" };
+const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
+const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
+const rewardContinue = { id: "advance", bounds: [196, 149, 88, 24], caption: "Continue" };
 export const menuTitle = "MANSHING";
 export const menuSubtitle = "The Revenge";
 const legend = [
   ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
   ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
 ];
+const touchLegend = [
+  ["Tap water", "Swim"], ["Tap sand", "Cast"], ["Tap tug cue", "Reel"],
+  ["Tap catch / bay", "Grab / sell"], ["Tap counter", "Shop"],
+];
 
 export function panelButtons(round) {
   if (round.mode === "menu") return [playButton];
   if (round.mode === "win") return [okButton];
+  if (round.mode === "dialogue") return [dialogueClose, {
+    ...dialogueContinue,
+    caption: round.shopReveal < SHOP_DIALOGUE[round.shopEntry].length ? "Reveal" : "Continue",
+  }];
+  if (isShopReward(round)) return [rewardContinue];
   if (round.mode !== "shop") return [];
-  return SHOP_ITEMS.map((item, index) => {
+  return [catalogClose, ...SHOP_ITEMS.map((item, index) => {
     const owned = round.ownedItems.has(item.id);
     const shortfall = item.price - round.pearls;
     return {
@@ -45,7 +58,7 @@ export function panelButtons(round) {
       disabled: owned || shortfall > 0,
       caption: owned ? "Bought" : shortfall > 0 ? "Need " + shortfall : "Buy",
     };
-  });
+  })];
 }
 
 export function worldRenderer(canvas, art, scene) {
@@ -186,7 +199,7 @@ export function worldRenderer(canvas, art, scene) {
           sprite("ui/ui_reel_timer", tx, ly + 15);
           rect(tx + 1, ly + 16, Math.ceil(46 * reel), 2, amber);
         }
-        return;
+        return bounds;
       }
     }
   }
@@ -244,8 +257,9 @@ export function worldRenderer(canvas, art, scene) {
     }
   }
 
-  return function render(round, pointer, focused, held) {
+  return function render(round, pointer, focused, held, touch) {
     const playable = round.mode === "play";
+    const cues = playable ? { reel: null, catches: [], shop: [] } : null;
     drawOrigin(playable ? "scene/scene_backdrop_decorated" : "scene/scene_backdrop");
     drawOrigin(playable ? "scene/terrain_beach_decorated" : "scene/terrain_beach");
     for (const layer of terrain) drawOrigin("scene/" + layer);
@@ -256,7 +270,7 @@ export function worldRenderer(canvas, art, scene) {
       centered(menuTitle, 258, 46, 14);
       centered(menuSubtitle, 258, 65, 9, amber);
       button(playButton, pointer, focused, held);
-      legend.forEach(([input, action], i) => {
+      (touch ? touchLegend : legend).forEach(([input, action], i) => {
         const y = 149 + 14 * i;
         const width = Math.max(12, measure(input) + 8);
         panel("ui/ui_keycap", 136, y, width);
@@ -326,7 +340,9 @@ export function worldRenderer(canvas, art, scene) {
       } else {
         sprite("fx/fx_floor_shadow", body.x, scene.floor - 1);
         actor(body, "settle", age, body.x, body.y, body.facing);
-        used.push(box(body.x, body.y + 1, 30, 18));
+        const bounds = box(body.x, body.y + 1, 30, 18);
+        used.push(bounds);
+        if (playable && body.state === "settled") cues.catches.push({ body, bounds });
       }
     }
     drawOrigin("scene/shop_bay_marker");
@@ -340,7 +356,9 @@ export function worldRenderer(canvas, art, scene) {
       rect(x - 3, y + 10, 6, 6, ink);
       rect(x - 2, y + 1, 4, 9, amber);
       rect(x - 2, y + 12, 4, 3, amber);
-      used.push([x - 4, y, 8, 16]);
+      const bounds = [x - 4, y, 8, 16];
+      used.push(bounds);
+      cues.shop.push(bounds);
     }
 
     if (playable && round.hasLine && pointer && !cast && !carried) {
@@ -364,7 +382,11 @@ export function worldRenderer(canvas, art, scene) {
       const markerY = cast.y - 14 - Math.round(1 + Math.sin(age * Math.PI * 5));
       sprite("ui/ui_reel_marker", markerX, markerY);
       used.push(box(markerX, markerY - 5, 8, 12));
-      label(used, "reel", box(cast.x, cast.y - 7, 22, 18), "Click to reel", { reel: 1 - age / REEL });
+      const prompt = label(used, "reel", box(cast.x, cast.y - 7, 22, 18),
+        touch ? "Tap to reel" : "Click to reel", { reel: 1 - age / REEL });
+      const bounds = [box(markerX, markerY - 5, 16, 18)];
+      if (prompt) bounds.push(prompt);
+      cues.reel = { cast, bounds };
     }
 
     worldEffects(round, used, playable);
@@ -377,7 +399,7 @@ export function worldRenderer(canvas, art, scene) {
       const grab = !carried && nearestCatch(round);
       if (carried) {
         label(used, "drop-action", fishBounds, scene.inBay(carried.x) ?
-          "Sell human for $" + catchPayout(carried) : "E · Drop");
+          "Sell human for $" + catchPayout(carried) : touch ? "Tap bay to sell" : "E · Drop");
       } else if (grab) {
         const bounds = box(grab.x, grab.y + 1, 30, 18);
         const [x, y, w, h] = bounds;
@@ -390,10 +412,12 @@ export function worldRenderer(canvas, art, scene) {
             sprite(name, left, top, 0, flipX * flipY, flipY === -1 ? Math.PI : 0);
           }
         }
-        label(used, "grab", [x - 2, y - 2, w + 4, h + 4], "E · Grab");
+        const prompt = label(used, "grab", [x - 2, y - 2, w + 4, h + 4], touch ? "Tap to grab" : "E · Grab");
+        if (prompt) cues.catches.push({ body: grab, bounds: prompt });
       }
       if (inside(fish, scene.shopZone)) {
-        label(used, "shop", box(...scene.counter, 18, 16), "Q · Shop");
+        const prompt = label(used, "shop", box(...scene.counter, 18, 16), touch ? "Tap to shop" : "Q · Shop");
+        if (prompt) cues.shop.push(prompt);
       }
     }
 
@@ -401,7 +425,7 @@ export function worldRenderer(canvas, art, scene) {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_shop");
       text("Shopkeeper", 124, 76, amber, 9);
-      text("Q · Close", 302, 78);
+      if (!touch) text("Q", 278, 78);
       rect(124, 92, 232, 1, "#617789");
       let remaining = Math.floor(round.shopReveal);
       for (const [row, words] of dialogue[round.shopEntry].entries()) {
@@ -409,33 +433,39 @@ export function worldRenderer(canvas, art, scene) {
         text(words.slice(0, remaining), 124, 104 + row * 12, foam, 9);
         remaining -= words.length + 1;
       }
-      centered("Enter · Continue", 240, 181, 9, amber);
+      if (!touch) text("Enter", 152, 179, amber);
+      for (const action of panelButtons(round)) button(action, pointer, false, held);
     } else if (isShopReward(round)) {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_win");
       const lineReward = round.mode === "lineReward";
-      centered(lineReward ? "Manshing Line" : BAITS[0], 240, 105, 9, amber);
+      centered(lineReward ? "Manshing Line" : BAITS[0], 240, 103, 9, amber);
       const age = round.rewardAge;
       const bob = Math.round(2 * Math.sin(age * 6));
-      const scale = 1 + Math.min(2, Math.floor(age * 18));
-      if (lineReward) manshingLine(240 - 6 * scale, 136 - 6 * scale + bob, scale);
-      else sprite(baitAsset(1), 240, 136 + bob, 0, 1, 0, undefined, scale);
+      const scale = 1 + Math.min(lineReward ? 1 : 2, Math.floor(age * 18));
+      if (lineReward) manshingLine(240 - 6 * scale, 129 - 6 * scale + bob, scale);
+      else sprite(baitAsset(1), 240, 130 + bob, 0, 1, 0, undefined, scale);
       for (const side of [-1, 1]) {
         const x = 240 + side * (25 + Math.round(4 * Math.sin(age * 6)));
-        const y = 133 + side * bob;
+        const y = 129 + side * bob;
         rect(x - 2, y, 5, 1, amber);
         rect(x, y - 2, 1, 5, amber);
       }
-      centered("Enter · Continue", 240, 159, 9, amber);
+      if (!touch) text("Enter", 157, 157, amber);
+      button(rewardContinue, pointer, false, held);
     } else if (round.mode === "shop") {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_catalog");
       text("Shop", 124, 57, foam, 9);
-      text("Q · Close", 302, 59);
-      rect(124, 69, 232, 1, "#617789");
+      if (!touch) text("Q", 278, 59);
+      rect(124, 73, 232, 1, "#617789");
       text("Baits", 124, 77, amber, 9);
       text("Transport", 124, 173, amber, 9);
       for (const action of panelButtons(round)) {
+        if (action.id === "close") {
+          button(action, pointer, false, held);
+          continue;
+        }
         const [x, y] = action.bounds;
         const icon = action.tier ? baitAsset(action.tier) : "ui/ui_icon_balloon";
         const [w, h] = assets[icon].cell;
@@ -473,5 +503,6 @@ export function worldRenderer(canvas, art, scene) {
       text("Objective: Go to the clouds", x + 5, y + 3, amber, 9);
       text("Buy the Balloon", x + 5, y + 15, foam, 9);
     }
+    return cues;
   };
 }

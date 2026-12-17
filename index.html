@@ -11,9 +11,9 @@
 <meta property="og:image:alt" content="MANSHING: The Revenge. A mint-green fish reels in a beachgoer with a vinyl record as bait.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  body { margin: 0; height: 100dvh; display: grid; place-items: center; background: #103944; color: #f5f8eb; }
-  canvas { display: block; image-rendering: pixelated; touch-action: none; outline: none; }
+  body { margin: 0; height: 100dvh; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: #103944; color: #f5f8eb; }
+  canvas { display: block; max-width: 100%; max-height: 100%; image-rendering: pixelated; touch-action: none; outline: none; }
 </style>
-<canvas width="480" height="270" tabindex="0" aria-label="Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter."></canvas>
+<canvas width="480" height="270" tabindex="0" aria-label="Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter. On touch, tap water to swim, sand to cast, the tug cue to reel, a catch to grab, the marked bay to sell, or the counter to shop."></canvas>
 <script type="module" src="./game/main.js"></script>
 </html>

@@ -2,6 +2,7 @@ import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import { advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
 import { menuSubtitle, menuTitle, panelButtons, worldRenderer } from "./render.js";
+import { finishTouchIntent, touchIntent } from "./touch.js";
 
 function gameAudio() {
   let context;
@@ -78,6 +79,10 @@ async function start() {
   let pearlCodeStarted = 0;
   let pointer = null;
   let pointerPress = null;
+  let touchPress = null;
+  let intent = null;
+  let cues = null;
+  let touch = window.matchMedia?.("(any-pointer: coarse)").matches ?? false;
   let keyPress = null;
   let carry = 0;
   let previous = performance.now();
@@ -88,6 +93,7 @@ async function start() {
     pressed.clear();
     pearlCodeIndex = 0;
     pointer = pointerPress = keyPress = null;
+    touchPress = intent = cues = null;
     carry = 0;
     previous = performance.now();
     const single = round.mode === "menu" || round.mode === "win";
@@ -102,6 +108,11 @@ async function start() {
     const previousMode = round.mode;
     if (id === "play") round = freshRound(scene);
     else if (id === "ok") round = { mode: "menu" };
+    else if (id === "close") toggleShop(round, scene);
+    else if (id === "advance") {
+      audio.stopShopText();
+      advanceShop(round);
+    }
     else buy(round, id, audio.play);
     if (round.mode !== previousMode) modeChanged();
   }
@@ -112,6 +123,7 @@ async function start() {
     canvas.style.height = height + "px";
     canvas.style.imageRendering = width < scene.width ? "auto" : "pixelated";
     pointer = pointerPress = null;
+    touchPress = cues = null;
   }
   function map(event) {
     return pointerAt(event.clientX, event.clientY, canvas.getBoundingClientRect(),
@@ -124,33 +136,59 @@ async function start() {
     pressed.clear();
     pearlCodeIndex = 0;
     pointer = pointerPress = keyPress = null;
+    touchPress = intent = null;
   });
   canvas.addEventListener("blur", () => { keyPress = null; });
-  canvas.addEventListener("pointermove", event => { pointer = map(event); });
-  canvas.addEventListener("pointerleave", () => { pointer = null; });
+  canvas.addEventListener("pointermove", event => {
+    if (event.pointerType !== "touch") pointer = map(event);
+  });
+  canvas.addEventListener("pointerleave", event => {
+    if (event.pointerType !== "touch") pointer = null;
+  });
   canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !event.isPrimary) return;
-    pointer = map(event);
-    if (!pointer) return;
+    const point = map(event);
+    if (!point) return;
+    touch = event.pointerType === "touch";
     audio.unlock();
-    if (round.mode === "play") {
-      castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth, audio.play);
-    } else {
-      const action = panelButtons(round).find(item => !item.disabled && inside(pointer, item.bounds));
-      if (action) pointerPress = { id: action.id, pointerId: event.pointerId };
+    const action = panelButtons(round).find(item => !item.disabled && inside(point, item.bounds));
+    if (touch) {
+      pointer = null;
+      touchPress = { id: action?.id, pointerId: event.pointerId, point, cues,
+        x: event.clientX, y: event.clientY };
+      return;
     }
+    pointer = point;
+    if (round.mode === "play") {
+      intent = null;
+      castClick(round, scene, pointer, fishPose(art.atlas.assets, round).mouth, audio.play);
+    } else if (action) pointerPress = { id: action.id, pointerId: event.pointerId };
   });
+  function hitAction(id, point) {
+    return panelButtons(round).some(item => item.id === id && !item.disabled && inside(point, item.bounds));
+  }
   window.addEventListener("pointerup", event => {
-    if (event.button !== 0 || pointerPress?.pointerId !== event.pointerId) return;
+    if (event.button !== 0) return;
+    if (event.pointerType === "touch") {
+      if (touchPress?.pointerId !== event.pointerId) return;
+      const press = touchPress;
+      touchPress = null;
+      const point = map(event);
+      if (!point || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;
+      if (round.mode === "play") {
+        intent = touchIntent(round, scene, press.point, press.cues,
+          fishPose(art.atlas.assets, round).mouth, audio.play);
+      } else if (hitAction(press.id, point)) activate(press.id);
+      return;
+    }
+    if (pointerPress?.pointerId !== event.pointerId) return;
     const { id } = pointerPress;
     pointerPress = null;
-    const point = map(event);
-    if (panelButtons(round).some(item => item.id === id && !item.disabled && inside(point, item.bounds))) {
-      activate(id);
-    }
+    if (hitAction(id, map(event))) activate(id);
   });
   window.addEventListener("pointercancel", event => {
     if (pointerPress?.pointerId === event.pointerId) pointerPress = null;
+    if (touchPress?.pointerId === event.pointerId) touchPress = null;
   });
   window.addEventListener("keydown", event => {
     const name = key(event);
@@ -170,10 +208,7 @@ async function start() {
       event.preventDefault();
       if (event.repeat) return;
       audio.unlock();
-      audio.stopShopText();
-      const previousMode = round.mode;
-      advanceShop(round);
-      if (round.mode !== previousMode) modeChanged();
+      activate("advance");
       return;
     }
     if ((name === "Enter" || name === " ") && document.activeElement === canvas &&
@@ -189,6 +224,7 @@ async function start() {
     event.preventDefault();
     if (event.repeat || pressed.has(name)) return;
     audio.unlock();
+    intent = null;
     if (name === "q") {
       const previousMode = round.mode;
       toggleShop(round, scene);
@@ -218,15 +254,21 @@ async function start() {
       y: direction("s") - direction("w"),
     };
     while (carry >= step) {
-      stepRound(round, scene, step, swim, audio.play, restDepth);
+      const previousMode = round.mode;
+      // Let a new gesture finish before committing the previous touch action.
+      const moving = touchPress ? null : intent;
+      stepRound(round, scene, step, swim, audio.play, restDepth, moving?.destination);
       carry -= step;
+      if (moving && finishTouchIntent(round, scene, moving)) intent = null;
+      if (round.mode !== previousMode) modeChanged();
     }
     if (!document.hidden) stepShop(round, elapsed, audio.play);
     if (round.mode === "ascent" && !document.hidden) {
       stepAscent(round, elapsed);
       if (round.mode === "win") modeChanged();
     }
-    render(round, pointer, document.activeElement === canvas, keyPress?.id ?? pointerPress?.id);
+    cues = render(round, touchPress?.id ? touchPress.point : pointer, document.activeElement === canvas,
+      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

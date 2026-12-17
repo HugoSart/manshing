@@ -12,9 +12,21 @@ From the repository root, serve the game and its committed art with Python 3.
 py -m http.server 8000 --bind 127.0.0.1
 ```
 
-Use `python3` in place of `py` on systems without the Windows launcher. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a desktop browser with sound enabled. After escaping, choose **OK**, then **Play** to start a fresh round.
+Use `python3` in place of `py` on systems without the Windows launcher. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser with sound enabled. After escaping, choose **OK**, then **Play** to start a fresh round.
 
-## Verify a full round
+## Touch walkthrough
+
+Try the route in a 390 × 844 portrait viewport and an 844 × 390 landscape viewport. The 480 × 270 scene fits proportionally in portrait and is centered at native size in landscape. Tap the visible center and a point just outside each button to check the scaled hit regions. Taps in the bars are ignored.
+
+1. Tap **Play**. Tap empty water and watch the fish stop at the selected point. Tap the sky or submerged shore to approach the nearest reachable point. While swimming to the counter, tap elsewhere to change course. Casting is locked at the start.
+2. Tap the counter or its yellow marker. Use **Reveal** to finish typing an entry and **Continue** to advance. Use **Close** midway through a page, wait in play, then tap the counter again to resume. Taps outside the panel's controls leave the scene paused.
+3. After the sixth entry, tap **Continue** on the Manshing Line reward and again on the separate Hamburguer reward. Casting unlocks after the second confirmation.
+4. Tap the exposed sand near a walker. Tap the **Tap to reel** prompt or its yellow marker once during the 1.25-second window. A reel in the first 0.30 seconds earns a critical bonus. Empty water still sends the fish swimming during the tug.
+5. Wait for a catch to settle, then tap the human to approach and grab it. Tap empty water and confirm the catch stays in tow. Tap the amber floor stripe to approach and sell it once on impact. The end of the stripe by the counter also sells the catch.
+6. Tap the counter to open the catalog. Try the **Bought** and **Need N** rows, then use **Close** to return to play. Repeat catches and sales until you can buy the **Balloon** for 500 pearls. You can buy the **Sneaker** for 75 and the **Brolex Watch** for 150 along the way to catch higher tiers. Critical catches double the listed tier payout.
+7. Tap **Buy** on the Balloon row and watch the ascent. Tap **OK** on the victory panel, then **Play**. Verify zero pearls, locked casting, the yellow counter marker, and one Tier 1 walker in the fresh round.
+
+## Verify a full round with mouse and keyboard
 
 Set browser zoom to 100%. Use these viewport sizes to check the same layout and logical hit regions at each scale.
 
@@ -26,7 +38,7 @@ Set browser zoom to 100%. Use these viewport sizes to check the same layout and 
 
 1. Check the control legend and focus border on **Play**. Click just outside the button, then activate it by click or focused Enter or Space. Start a stopwatch on activation. A floating yellow exclamation mark points to the shop, and one Tier 1 walker is present. Move over valid sand and click to verify casting is locked. The HUD, objective and aim preview stay hidden. Bars ignore clicks.
 2. Swim to the counter and press Q. Check that the shopkeeper's six entries type out with sound. Close with Q while a page is typing, then reopen and check that the same page resumes. Enter completes a partial page and a fresh Enter advances a complete page. Hold Enter to check that it advances only once. Try swimming and clicking during the conversation. Check the longest page and Enter prompt for legibility.
-3. Advance past the final entry to see the centered, animated **Manshing Line**. Press Enter again to open the separate **Hamburguer** reveal and check that its animation starts over. Keep holding the Enter press that opened each reveal, then try Q and click both the panel and sand. Each reveal waits for a fresh Enter, and the HUD and objective stay hidden. Confirm the Hamburguer with another fresh Enter. The marker disappears and casting unlocks with Hamburguer. Check that **Objective: Go to the clouds** and **Buy the Balloon** sit immediately below the bottom-left HUD, which shows zero pearls and the line and bait icons. Check both reveals and this layout at each viewport above.
+3. Advance past the final entry to see the centered, animated **Manshing Line**. Press Enter again to open the separate **Hamburguer** reveal and check that its animation starts over. Keep holding the Enter press that opened each reveal, then try Q and click outside **Continue**. Each reveal waits for a fresh Enter or **Continue** click, and the HUD and objective stay hidden. Confirm the Hamburguer with another fresh Enter. The marker disappears and casting unlocks with Hamburguer. Check that **Objective: Go to the clouds** and **Buy the Balloon** sit immediately below the bottom-left HUD, which shows zero pearls and the line and bait icons. Check both reveals and this layout at each viewport above.
 4. Use a fresh click on the exposed sand to cast near a Tier 1 walker. Lead the moving target because the bait rests for two seconds before selecting the nearest compatible walker. On the ping and **Click to reel** prompt, click again within the timer. Once the catch settles, swim within reach, use E to grab it, tow it over the amber floor stripe, and use E to drop it. The bay prompt shows **Sell human for $X**. A normal Tier 1 sale pays 4 on impact. A reel in the first 0.30 gameplay seconds plays the critical chime, shows a brief animated **Critical Catch** popup, and raises the quote and payout to 8.
 5. Press Q near the counter again. The catalog opens directly with Hamburguer, Sneaker, and Brolex Watch under **Baits**, and Balloon under **Transport**. Hamburguer shows a check mark and **Bought**. Check the balance at the bottom left. To check the pause, cast from near the counter and press Q during the tug. Wait more than 1.25 seconds, click outside the panel, and try to swim and grab. Close with Q and check that the timer retains its remaining time. Reel with a fresh gameplay click.
 6. Buy the Sneaker for 75 pearls after 19 ordinary Tier 1 sales, leaving one pearl. Sell 19 ordinary Tier 2 catches and buy the Brolex Watch for 150, leaving three pearls. In a separate round, sell 38 ordinary Tier 1 catches to buy the watch first, leaving two pearls. When Tier 3 has no available walker, the next arrival with a free slot should be Tier 3. Then sell five ordinary Tier 3 catches and buy the Sneaker, leaving seven pearls and keeping the watch equipped. After each purchase, check that all rows stay visible and the panel stays open. Click **Bought** again and just outside each action to confirm the balance holds. A paused cast still uses its original bait and target eligibility. A fresh cast uses the highest owned bait.
@@ -72,7 +84,7 @@ node --test --test-isolation=none game/round.test.mjs
 git diff --check
 ```
 
-The suite covers viewport mapping, the casting lock, six-entry dialogue progression and resume, both starter reward confirmations and animation resets, direct purchase-panel visits, casting and sales, shop pause and exact thresholds, escape and fresh-round reset, and arrival tiers, citizen art identity, and payouts.
+The suite covers viewport mapping, touch movement and cue targeting, the casting lock, six-entry dialogue progression and resume, both starter reward confirmations and animation resets, direct purchase-panel visits, casting and sales, shop pause and exact thresholds, escape and fresh-round reset, and arrival tiers, citizen art identity, and payouts.
 
 ## Release artwork
 

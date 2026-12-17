@@ -8,6 +8,7 @@ import {
 } from "./round.js";
 import { panelButtons } from "./render.js";
 import { animationFrame, citizenAsset, citizenLayers } from "./art.js";
+import { finishTouchIntent, touchIntent } from "./touch.js";
 
 const atlas = JSON.parse(readFileSync(new URL("../project/art/assets/atlas.json", import.meta.url)));
 const scene = sceneGeometry(atlas);
@@ -237,7 +238,7 @@ test("fixed catalog, exact thresholds, and one-time purchases in either bait ord
     toggleShop(round, scene);
     const layout = () => panelButtons(round).map(({ id, bounds }) => [id, bounds]);
     const initialLayout = layout();
-    assert.deepEqual(initialLayout.map(([id]) => id), ["hamburguer", "sneaker", "brolex_watch", "balloon"]);
+    assert.deepEqual(initialLayout.map(([id]) => id), ["close", "hamburguer", "sneaker", "brolex_watch", "balloon"]);
     const offer = id => panelButtons(round).find(action => action.id === id);
     assert.deepEqual([...round.ownedItems], ["hamburguer"]);
     assert.equal(offer("hamburguer").caption, "Bought");
@@ -278,6 +279,87 @@ test("fixed catalog, exact thresholds, and one-time purchases in either bait ord
     assert.deepEqual([...round.ownedItems], ["hamburguer", ...order.map(([id]) => id)]);
     assert.deepEqual(events, []);
   }
+});
+
+test("touch swims to a reachable destination and takes only the selected action", () => {
+  const { round, events } = fixture();
+  const sound = event => events.push(event);
+  let intent;
+  const tap = (point, cues = null) => { intent = touchIntent(round, scene, point, cues, mouth, sound); };
+  const tick = () => {
+    stepRound(round, scene, 1 / 120, still, sound, depth, intent?.destination);
+    if (intent && finishTouchIntent(round, scene, intent)) intent = null;
+  };
+  const arrive = () => {
+    for (let i = 0; intent && i < 600; i++) tick();
+    assert.equal(intent, null);
+  };
+  const counter = { x: 424, y: 220 };
+  const water = { x: 350, y: 150 };
+  tap(counter);
+  for (let i = 0; i < 20; i++) tick();
+  tap(water);
+  arrive();
+  tick();
+  assert.equal(round.mode, "play");
+  assert.deepEqual({ x: round.fish.x, y: round.fish.y }, water);
+
+  tap({ x: 40, y: 165 });
+  arrive();
+  assert.ok(round.fish.y > 165, "nearest point on the sloping shore is deeper");
+  assert.equal(round.fish.x, scene.swimLeft(round.fish.y));
+
+  const first = { x: 310, y: 229, state: "settled", tier: 1, critical: false };
+  const second = { ...first, x: 318, critical: true };
+  round.catches = [first, second];
+  Object.assign(round.fish, { x: 291, y: 216 });
+  const cues = { shop: [], catches: [
+    { body: first, bounds: [295, 220, 30, 18] }, { body: second, bounds: [303, 220, 30, 18] },
+  ] };
+  assert.equal(nearestCatch(round), first);
+  tap({ x: 318, y: 230 }, cues);
+  arrive();
+  assert.equal(round.carried, second);
+  tap(water);
+  arrive();
+  assert.equal(round.carried, second);
+  tap(aim);
+  assert.equal(round.cast, null);
+  assert.equal(round.carried, second);
+  // This point is inside both the bay tap area and shop zone.
+  tap({ x: 404, y: 228 });
+  arrive();
+  assert.equal(round.mode, "play");
+  assert.equal(round.carried, null);
+  for (let i = 0; i < 120; i++) tick();
+  assert.deepEqual(round.catches, [first]);
+  assert.equal(round.pearls, 8);
+  assert.equal(events.filter(e => e === "sale").length, 1);
+  tap(counter);
+  arrive();
+  assert.equal(round.mode, "shop");
+});
+
+test("touch casts and reels only on a live rendered tug cue", () => {
+  const { round, events, until, advance } = fixture();
+  const sound = event => events.push(event);
+  const tap = (point, cues = null) => touchIntent(round, scene, point, cues, mouth, sound);
+  assert.equal(tap(aim), null);
+  const cast = round.cast;
+  assert.equal(cast.from, mouth);
+  assert.equal(tap(aim).kind, "swim");
+  assert.equal(round.cast, cast);
+  until(() => cast.state === "tug");
+  const button = { x: 210, y: 56 };
+  const cues = { reel: { cast, bounds: [[200, 50, 60, 24]] }, shop: [] };
+  assert.equal(tap({ x: 330, y: 140 }, cues).kind, "swim");
+  assert.equal(cast.state, "tug");
+  advance(0.1);
+  assert.equal(tap(button, cues), null);
+  assert.equal(round.catches.length, 1);
+  assert.equal(round.catches[0].critical, true);
+  assert.equal(tap(button, cues).kind, "swim");
+  assert.equal(round.catches.length, 1);
 });
 
 test("direct watch purchase preserves a paused tug and its launch bait", () => {
@@ -321,7 +403,7 @@ test("shop introduction resumes and keeps casting locked through both starter re
   round.pearls = 500;
   buy(round, "balloon", event => events.push(event));
   assert.equal(round.pearls, 500);
-  assert.deepEqual(panelButtons(round), []);
+  assert.deepEqual(panelButtons(round).map(({ id }) => id), ["close", "advance"]);
   for (let i = 1; i <= 5; i++) {
     reveal();
     assert.equal(round.shopReveal, i);
@@ -356,7 +438,7 @@ test("shop introduction resumes and keeps casting locked through both starter re
     assert.equal(round.hasLine, false);
     assert.deepEqual([...round.ownedItems], []);
     assert.equal(round.rewardAge, 0);
-    assert.deepEqual(panelButtons(round), []);
+    assert.deepEqual(panelButtons(round).map(({ id }) => id), ["advance"]);
     reveal(10);
     assert.equal(round.rewardAge, 10);
     advance(2);
@@ -379,8 +461,8 @@ test("shop introduction resumes and keeps casting locked through both starter re
   assert.equal(round.cast.tier, 1);
   toggleShop(round, scene);
   assert.equal(round.mode, "shop");
-  assert.equal(panelButtons(round).length, 4);
-  assert.equal(panelButtons(round)[0].caption, "Bought");
+  assert.equal(panelButtons(round).length, 5);
+  assert.equal(panelButtons(round)[1].caption, "Bought");
   const soundCount = events.length;
   reveal();
   advanceShop(round);
