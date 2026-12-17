@@ -17,30 +17,31 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 ## Screen layout and controls
 
 - Far left above water: a short road and parking area. Motorcycles and cars stop there. Helicopters arrive above it, lower briefly, and drop off a passenger at the same entrance.
-- Upper left: a walkable stretch of beach between the parking area and the shoreline. Only the sand accepts casts.
+- Upper left: a walkable stretch of beach between the parking area and the shoreline. Exposed sand and the sky above the beach and road accept casts.
 - Right and lower half: one connected swimming area with a continuous, reachable ocean floor. Keep the catch landing area near the middle and the shop at the bottom right. The shop has an open drop bay with a visibly marked floor.
 - The bottom-left HUD shows the pearl balance and icons for the Manshing Line and equipped bait. The active objective sits immediately below it during play. Both stay hidden until the second reward is confirmed. The live balance remains visible alongside the centered purchase panel. Contextual prompts appear near the fish, bait, or shop they refer to. The main menu has a Play button and a short control legend.
 
 | Input | Action |
 | --- | --- |
 | WASD | Swim in eight directions. The fish stays underwater until the balloon sequence. |
-| Mouse | Aim at the sand. Show a reticle and a short cast preview over valid ground. |
+| Mouse | Aim at exposed sand or the sky above the beach and road. Show a reticle and a short cast preview on valid aims. |
 | Left click | Cast at a valid target when idle. Click again during the tug prompt to reel in. |
 | E | Grab the nearest settled catch in reach or drop the one you are carrying. Show the relevant prompt. |
 | Q | At the counter, open or close the introduction or purchase panel. Closing the introduction preserves the current entry and reveal progress. |
 | Enter | Finish typing the current entry or advance a completed entry. Confirm each item reveal with a fresh press. Activate focused **Play** and **OK** with Enter or Space. |
 | Tap empty water or inert scenery | Swim to the tapped point or the closest point within the swim area, then stop. |
-| Tap valid sand or the tug cue | Cast from the current mouth position or reel during the tug window. The visible timer prompt and yellow tug marker accept the reel tap. |
+| Tap empty submerged bank or seabed | Keep the fish idle or continue its current course or pending interaction. |
+| Tap exposed sand, beachside sky, or the tug cue | Cast from the current mouth position or reel during the tug window. The visible timer prompt and yellow tug marker accept the reel tap. |
 | Tap a settled human, the bay, or the $ marker | Approach and grab the selected human outside the bay. While towing, tap the bay or $ to guide the human into the bay for an automatic sale. The sale target takes priority where it overlaps a shop target. |
 | Tap the counter or shop marker | Approach and open the dialogue or catalog. |
 | Tap a panel control | Activate **Play**, **Reveal**, **Continue**, **Close**, an enabled **Buy**, or victory **OK**. Each dialogue action and reward confirmation takes a separate tap. |
 
-Only the newest gameplay tap stays pending. Changing screens or starting a fresh round clears it. Taps outside the canvas are ignored, and panel taps stay within the panel controls.
+The newest actionable gameplay tap replaces any pending action. Changing screens or starting a fresh round clears it. Taps outside the canvas are ignored, and panel taps stay within the panel controls.
 
 ## Cast and catch
 
-1. After confirming both starter rewards, a tap or click on the sand casts one reusable bait on a line to the input target. Allow only one active line. While the fish carries a human, casting is unavailable.
-2. After the bait has rested for **2 seconds**, pick the closest walker whose tier is at most the launch bait's tier, using horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If no compatible walker is available, retract the bait quietly and return to idle.
+1. After confirming both starter rewards, a tap or click on exposed sand or the sky above the beach and road casts one reusable bait from the fish's mouth. Sky casts rise to the selected point before falling to the surface below. The road surface cannot start a cast, and bait that lands there retracts immediately. Allow only one active line. While the fish carries a human, casting is unavailable.
+2. On sand impact, the bait rests at the landing point for **2 seconds**. Then pick the closest walker whose tier is at most the launch bait's tier, using horizontal distance from the bait. Choose once and resolve ties by arrival order. Parking arrivals and departing citizens are unavailable. If no compatible walker is available, retract the bait quietly and return to idle.
 3. The chosen beachgoer walks to the bait, reaches for it, and opens a **1.25-second** reel window. Show a bobbing exclamation mark, a shrinking timer, a taut line, and the reel prompt. The player can continue to swim during the cast. Early clicks leave the cast active.
 4. A fresh click or a tap on the visible tug cue in the window succeeds. At tug start, choose a random band inside the timer track at a different horizontal position from the previous tug in the round. Its width is **10, 7, or 4 interior pixels** for a poor, middle, or rich citizen, respectively. The hooked citizen sets the width regardless of bait tier. The band holds its position through a shop pause. A reel while the moving tick aligns with a painted band pixel is a critical catch with a brief animated **Critical Catch** popup, a celebratory chime, and double the normal sale payout. A reel elsewhere inside the 1.25-second gameplay window lands an ordinary catch. At expiration, show **Too late**, return the human to wandering, and retract the bait.
 5. On success, the fish snaps the line back. Apply an upward and seaward impulse to send the human into a spinning arc over the shoreline. Gravity brings them down, water entry adds drag and a splash, and the ocean floor stops the fall with a small bounce before settling. Tune the launch to land in the reachable middle of the seafloor. Reset the line so the player can cast again while a previous catch is on the floor.

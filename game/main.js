@@ -271,8 +271,9 @@ async function start() {
       const point = map(event);
       if (!point || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;
       if (round.mode === "play" && !hitAction("menu", point)) {
-        intent = touchIntent(round, scene, press.point, press.cues,
+        const next = touchIntent(round, scene, press.point, press.cues,
           fishPose(art.atlas.assets, round).mouth, audio.play);
+        if (next !== undefined) intent = next;
       } else if (hitAction(press.id, point)) activate(press.id);
       return;
     }
@@ -356,11 +357,10 @@ async function start() {
     };
     while (carry >= step) {
       const previousMode = round.mode;
-      // Let a new gesture finish before committing the previous touch action.
-      const moving = touchPress ? null : intent;
-      stepRound(round, scene, step, swim, audio.play, restDepth, moving?.destination);
+      stepRound(round, scene, step, swim, audio.play, restDepth, intent?.destination);
       carry -= step;
-      if (moving && finishTouchIntent(round, scene, moving)) intent = null;
+      // Let a new gesture finish before committing the previous touch action.
+      if (!touchPress && intent && finishTouchIntent(round, scene, intent)) intent = null;
       if (round.mode !== previousMode) modeChanged(previousMode);
     }
     if (round.mode !== "tutorial" && !document.hidden) stepShop(round, elapsed, audio.play, locales[locale].dialogue);

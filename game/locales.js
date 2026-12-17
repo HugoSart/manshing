@@ -36,16 +36,16 @@ export function saveLocale(storage, locale) {
 export const locales = {
   en: {
     subtitle: "The Revenge",
-    controls: "Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter. Tow a human into the $ bay to sell automatically. On touch, tap water to swim, sand to cast, the tug cue to reel, a catch to grab, the bay or $ while towing to sell, or the counter to shop.",
+    controls: "Manshing. WASD to swim. Click sand or the sky above the beach and road to cast, and click on tug to reel. E to grab or drop, Q near the counter. Tow a human into the $ bay to sell automatically. On touch, tap water to swim, sand or beachside sky to cast, the tug cue to reel, a catch to grab, the bay or $ while towing to sell, or the counter to shop.",
     play: "Play", resume: "Resume", reset: "Reset", menu: "Menu", ok: "OK",
     close: "Close", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Reveal", continue: "Continue", enter: "Enter",
-    tutorial: ["Click on the beach to throw the bait", "Grab the human and drop it in the shop yellow area", "Buy new baits to catch healthier humans", "HINT: If you do a perfect catch (catch while in the inner window), you get extra pearls."],
+    tutorial: ["Click on the beach to throw the bait", "Tow the human into the $ bay to sell automatically", "Buy new baits to catch healthier humans", "HINT: If you do a perfect catch (catch while in the inner window), you get extra pearls."],
     legend: [
-      ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
+      ["WASD", "Swim"], ["Mouse", "Aim at sand / sky"], ["Left click", "Cast / reel"],
       ["E", "Grab / drop"], ["Tow into $ bay", "Sell automatically"], ["Q", "Shop (near counter)"],
     ],
     touchLegend: [
-      ["Tap water", "Swim"], ["Tap sand", "Cast"], ["Tap tug cue", "Reel"],
+      ["Tap water", "Swim"], ["Tap sand / sky", "Cast"], ["Tap tug cue", "Reel"],
       ["Tap catch", "Grab"], ["Tap bay or $", "Tow to sell"], ["Tap counter", "Shop"],
     ],
     objective: ["Objective: Go to the clouds", "Buy the Balloon"],
@@ -71,16 +71,16 @@ export const locales = {
   },
   "pt-BR": {
     subtitle: "A Vingança",
-    controls: "Manshing. Use WASD para nadar, clique na areia para lançar a linha e na fisgada para puxar. E para pegar ou soltar, Q perto do balcão. Leve a captura até a área com $ para vender automaticamente. Na tela de toque, toque na água para nadar, na areia para lançar, no aviso para puxar, na captura para pegar, na área ou no $ enquanto reboca para vender, ou no balcão para abrir a loja.",
+    controls: "Manshing. Use WASD para nadar, clique na areia ou no céu acima da praia e da estrada para lançar a linha e na fisgada para puxar. E para pegar ou soltar, Q perto do balcão. Leve a captura até a área com $ para vender automaticamente. Na tela de toque, toque na água para nadar, na areia ou no céu junto à praia para lançar, no aviso para puxar, na captura para pegar, na área ou no $ enquanto reboca para vender, ou no balcão para abrir a loja.",
     play: "Jogar", resume: "Retomar", reset: "Reiniciar", menu: "Menu", ok: "OK",
     close: "Fechar", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Revelar", continue: "Continuar", enter: "Enter",
-    tutorial: ["Clique na praia para lançar a isca", "Pegue a pessoa e solte-a na área amarela da loja", "Compre novas iscas para pescar humanos mais saudáveis", "DICA: Se você fizer uma captura perfeita (pescar dentro da janela interna), ganha pérolas extras."],
+    tutorial: ["Clique na praia para lançar a isca", "Reboque a captura até a área com $ para vender automaticamente", "Compre novas iscas para pescar humanos mais saudáveis", "DICA: Se você fizer uma captura perfeita (pescar dentro da janela interna), ganha pérolas extras."],
     legend: [
-      ["WASD", "Nadar"], ["Mouse", "Mirar na areia"], ["Clique esquerdo", "Lançar / puxar"],
+      ["WASD", "Nadar"], ["Mouse", "Mirar na areia / céu"], ["Clique esquerdo", "Lançar / puxar"],
       ["E", "Pegar / soltar"], ["Reboque até $", "Venda automática"], ["Q", "Loja (no balcão)"],
     ],
     touchLegend: [
-      ["Toque na água", "Nadar"], ["Toque na areia", "Lançar"], ["Toque no aviso", "Puxar"],
+      ["Toque na água", "Nadar"], ["Toque areia / céu", "Lançar"], ["Toque no aviso", "Puxar"],
       ["Toque na captura", "Pegar"], ["Área ou $", "Rebocar e vender"], ["Toque no balcão", "Loja"],
     ],
     objective: ["Objetivo: Ir para as nuvens", "Compre o balão"],
@@ -106,16 +106,16 @@ export const locales = {
   },
   es: {
     subtitle: "La venganza",
-    controls: "Manshing. Usa WASD para nadar, haz clic en la arena para lanzar y en el tirón para recoger el sedal. E para agarrar o soltar, Q cerca del mostrador. Lleva la captura a la zona con $ para venderla automáticamente. En pantalla táctil, toca el agua para nadar, la arena para lanzar, el aviso para tirar, la captura para agarrarla, la zona o el $ mientras remolcas para vender, o el mostrador para abrir la tienda.",
+    controls: "Manshing. Usa WASD para nadar, haz clic en la arena o en el cielo sobre la playa y la carretera para lanzar, y en el tirón para recoger el sedal. E para agarrar o soltar, Q cerca del mostrador. Lleva la captura a la zona con $ para venderla automáticamente. En pantalla táctil, toca el agua para nadar, la arena o el cielo junto a la playa para lanzar, el aviso para tirar, la captura para agarrarla, la zona o el $ mientras remolcas para vender, o el mostrador para abrir la tienda.",
     play: "Jugar", resume: "Reanudar", reset: "Reiniciar", menu: "Menú", ok: "OK",
     close: "Cerrar", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Revelar", continue: "Continuar", enter: "Intro",
-    tutorial: ["Haz clic en la playa para lanzar el cebo", "Agarra a la persona y déjala en la zona amarilla de la tienda", "Compra cebos nuevos para pescar humanos más sanos", "PISTA: Si haces una captura perfecta (pescas dentro de la ventana interior), obtienes perlas extra."],
+    tutorial: ["Haz clic en la playa para lanzar el cebo", "Remolca la captura a la zona con $ para venderla automáticamente", "Compra cebos nuevos para pescar humanos más sanos", "PISTA: Si haces una captura perfecta (pescas dentro de la ventana interior), obtienes perlas extra."],
     legend: [
-      ["WASD", "Nadar"], ["Ratón", "Apuntar a la arena"], ["Clic izquierdo", "Lanzar / tirar"],
+      ["WASD", "Nadar"], ["Ratón", "Apuntar a arena / cielo"], ["Clic izquierdo", "Lanzar / tirar"],
       ["E", "Agarrar / soltar"], ["Remolca hasta $", "Venta automática"], ["Q", "Tienda (mostrador)"],
     ],
     touchLegend: [
-      ["Toca el agua", "Nadar"], ["Toca la arena", "Lanzar"], ["Toca el aviso", "Tirar"],
+      ["Toca el agua", "Nadar"], ["Toca arena / cielo", "Lanzar"], ["Toca el aviso", "Tirar"],
       ["Toca la captura", "Agarrar"], ["Zona o $", "Remolcar y vender"], ["Toca el puesto", "Tienda"],
     ],
     objective: ["Objetivo: Ir a las nubes", "Compra el globo"],

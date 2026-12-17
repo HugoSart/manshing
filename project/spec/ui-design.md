@@ -24,7 +24,7 @@ Keep screen panels inside an 8 px safe margin. Anchor the 24 px high opaque HUD 
 │       │                    [ Play ]                  │       │
 │       │                                              │       │
 │       │ WASD             Swim                        │       │
-│       │ Mouse            Aim at sand                 │       │
+│       │ Mouse            Aim at sand / sky           │       │
 │       │ Left click       Cast / reel                 │       │
 │       │ E                Grab / drop                 │       │
 │       │ Q                Shop (near counter)         │       │
@@ -103,9 +103,9 @@ Place the reel cue first, then timed results or payout, then action prompts. Sup
 
 | State or trigger | Cue and placement | Dismissal or transition |
 | --- | --- | --- |
-| Valid aim with the Manshing Line while idle and empty-handed | Open 9 × 9 reticle at the cursor on castable sand. Ink edge and Foam center marks. | Leave valid ground or start a cast, carry, shop, or ascent. |
-| Invalid aim with the Manshing Line while idle and empty-handed | Slashed 9 × 9 reticle over non-sand inside the playfield. Coral accent with an Ink edge and Foam slash. | Return to sand, leave the canvas, or leave idle aim. |
-| Cast preview on valid sand | Short dotted segment approaching the reticle from the fish side, with light and dark pixels. Leave a gap around the reticle and the nearest face or hand. | Hide with the valid reticle. |
+| Valid aim with the Manshing Line while idle and empty-handed | Open 9 × 9 reticle at the cursor on exposed sand or in the sky above the beach and road. Ink edge and Foam center marks. | Leave the aim region or start a cast, carry, shop, or ascent. |
+| Invalid aim with the Manshing Line while idle and empty-handed | Slashed 9 × 9 reticle in the rest of the playfield, including the road surface. Coral accent with an Ink edge and Foam slash. | Return to the aim region, leave the canvas, or leave idle aim. |
+| Cast preview on valid aim | Short dotted segment approaching the reticle from the fish side, with light and dark pixels. Leave a gap around the reticle and the nearest face or hand. | Hide with the valid reticle. |
 | Active cast | Draw a 1 px line core from mouth to bait with contrast against the local scene. Keep it slack during travel, the 2-second rest, and the chosen walker's approach. Keep the bait silhouette visible. Early clicks leave this state active. | Straighten the line on tug. Retract on no candidate, failure, or successful reel. Restore aim when idle and eligible. |
 | Tug opens the 1.25-second reel window | Bob an outlined Amber exclamation mark beside the bait and reaching hand. Put `Click to reel` or `Tap to reel` and a 48 × 4 timer there on one Ink plate. Start full on the tug ping. Mark the right edge of the shrinking fill with a Foam tick above and below the track. Draw a stationary Amber band inside the track at the position chosen for this tug. | A fresh click or tap on the marker or prompt resolves the attempt, or the empty timer resolves to Too late. Remove the mark, timer, and prompt on resolution. |
 | Reel window expires | Coral-edged `Too late` chip by the last bait location. | Hold for 1.0 gameplay second or until superseded by a new reel cue. |

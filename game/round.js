@@ -14,6 +14,7 @@ export const REEL_TRACK_WIDTH = 46;
 const CRITICAL_WIDTHS = [10, 7, 4];
 const TRAVEL = 0.32;
 const RETRACT = 0.22;
+const BAIT_GRAVITY = 900;
 const GRAVITY = 420;
 const ARRIVAL_INTERVAL = 6;
 const BEACH_TIME = 18;
@@ -82,6 +83,17 @@ export function baitPosition({ cast, time }, mouth) {
   const age = time - cast.since;
   if (cast.state === "travel") {
     const t = clamp(age / TRAVEL, 0, 1);
+    if (cast.apex) {
+      if (age >= TRAVEL) {
+        const fall = age - TRAVEL;
+        return { x: cast.x, y: Math.min(cast.y, cast.apex.y + BAIT_GRAVITY * fall ** 2 / 2) };
+      }
+      const rise = 1 - (1 - t) ** 2;
+      return {
+        x: cast.from.x + (cast.apex.x - cast.from.x) * rise,
+        y: cast.from.y + (cast.apex.y - cast.from.y) * rise,
+      };
+    }
     return {
       x: cast.from.x + (cast.x - cast.from.x) * t,
       y: cast.from.y + (cast.y - cast.from.y) * t - 36 * Math.sin(Math.PI * t),
@@ -89,7 +101,9 @@ export function baitPosition({ cast, time }, mouth) {
   }
   if (cast.state === "retract") {
     const t = clamp(age / RETRACT, 0, 1);
-    return { x: cast.x + (mouth.x - cast.x) * t, y: cast.y + (mouth.y - cast.y) * t };
+    // Ease off the road so the impact reads before the bait returns to the mouth.
+    const pull = cast.sand ? t : t ** 2;
+    return { x: cast.x + (mouth.x - cast.x) * pull, y: cast.y + (mouth.y - cast.y) * pull };
   }
   return cast;
 }
@@ -126,8 +140,11 @@ export function castClick(round, scene, point, mouth, sound) {
   }
   const cast = round.cast;
   if (!cast) {
-    if (inside(point, scene.sand)) {
-      round.cast = { x: point.x, y: scene.sandY, from: mouth, tier: round.tier,
+    const landing = scene.castTarget(point);
+    if (landing) {
+      const apex = point.y < landing.y ? point : null;
+      const fallTime = apex ? Math.sqrt(2 * (landing.y - apex.y) / BAIT_GRAVITY) : 0;
+      round.cast = { ...landing, apex, from: mouth, tier: round.tier, travelTime: TRAVEL + fallTime,
         state: "travel", since: round.time };
     }
     return;
@@ -197,7 +214,7 @@ function updateCast(round, dt, sound) {
   const elapsed = round.time - cast.since;
   switch (cast.state) {
     case "travel":
-      if (elapsed >= TRAVEL) phase(round, cast, "rest");
+      if (elapsed >= cast.travelTime) phase(round, cast, cast.sand ? "rest" : "retract");
       break;
     case "rest": {
       if (elapsed < 2) break;
