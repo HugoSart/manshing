@@ -22,7 +22,8 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
   const { water_y: water } = assets["scene/terrain_waterline"];
   const { floor_y: floor } = assets["scene/terrain_seabed"];
   const { origin: [bayX], cell: [bayWidth, bayHeight] } = assets["scene/shop_bay_marker"];
-  const { origin: [x, y], sockets: [fixtures] } = assets["scene/shop_storefront_back"];
+  const { origin: [x, y], cell: [, storefrontHeight], sockets: [fixtures] } =
+    assets["scene/shop_storefront_back"];
   const fixture = name => [x + fixtures[name][0], y + fixtures[name][1]];
   const [cx, cy] = fixture("counter_prompt");
   // Submerged edge of terrain_beach, from the artwork source.
@@ -79,8 +80,8 @@ export function sceneGeometry({ canvas: [width, height], assets }) {
     width, height, sandY, water, floor, edgeAt, parking, entrance, castTarget, solidGround,
     swimTop, swimBottom, swimLeft, swimRight, swimTarget,
     sand: [left, sandY, right - left, water - sandY],
-    bay: [bayX, floor, bayWidth, bayHeight],
-    inBay: x => x >= bayX && x < bayX + bayWidth,
+    bay: [bayX, floor - storefrontHeight, bayWidth, storefrontHeight],
+    bayStripe: [bayX, floor, bayWidth, bayHeight],
     counter: [cx, cy], keeper: fixture("keeper"), register: fixture("register"),
     shopZone: [cx - 22, cy - 27, 62, 37],
   };

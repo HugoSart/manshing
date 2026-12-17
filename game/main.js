@@ -332,7 +332,7 @@ async function start() {
       toggleShop(round, scene);
       if (round.mode !== previousMode) modeChanged(previousMode);
     } else if (round.mode === "play") {
-      if (name === "e") interactCatch(round, scene);
+      if (name === "e") interactCatch(round);
       else pressed.add(name);
     }
   });

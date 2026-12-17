@@ -1,6 +1,6 @@
 import { clamp, inside } from "./geometry.js";
 import {
-  EPSILON, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
+  EPSILON, SHOP_ITEMS, STEP_OUT, baitPosition,
   isShopReward, nearestCatch, reelTick, vehicleApproach, vehicleDeparture,
 } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
@@ -167,7 +167,7 @@ export function worldRenderer(canvas, art, scene) {
       else button(action, pointer, focused && action.id === "play", held);
     }
     (touch ? copy.touchLegend : copy.legend).forEach(([input, action], i) => {
-      const y = 155 + 14 * i;
+      const y = 148 + 14 * i;
       const width = Math.max(12, measure(input) + 8);
       panel("ui/ui_keycap", 136, y, width);
       centered(input, 136 + width / 2, y + 2);
@@ -366,7 +366,7 @@ export function worldRenderer(canvas, art, scene) {
     const copy = locales[locale];
     const actions = panelButtons(round, locale);
     const playable = round.mode === "play";
-    const cues = playable ? { reel: null, catches: [], shop: [] } : null;
+    const cues = playable ? { reel: null, sale: null, catches: [], shop: [] } : null;
     drawOrigin("scene/scene_backdrop_decorated");
     drawOrigin("scene/terrain_beach_decorated");
     for (const layer of terrain) drawOrigin("scene/" + layer);
@@ -383,7 +383,7 @@ export function worldRenderer(canvas, art, scene) {
       ? [hudLeft, hudTop, 70 + Math.max(measure("000", 9), measure(String(round.pearls), 9)), 24]
       : null;
     const showObjective = (playable || round.mode === "paused") && round.hasLine;
-    const used = [fishBounds, scene.bay];
+    const used = [fishBounds, scene.bayStripe];
     if (hud) used.push(hud);
     if (showObjective) used.push(objective);
     if (playable) used.push(menuButton.bounds, ...(round.hasLine ? [tutorialButton.bounds] : []));
@@ -446,6 +446,16 @@ export function worldRenderer(canvas, art, scene) {
     if (round.mode === "ascent") ascent(round);
     else if (round.mode !== "win") sprite(pose.name, fish.x, fish.y, pose.frame, fish.facing);
 
+    let saleMarker;
+    if (playable && carried) {
+      const [x, top, width] = scene.bay;
+      const center = x + width / 2;
+      const y = top - 20 + Math.round(3 * Math.sin(time * 5));
+      saleMarker = box(center, y, 18, 20);
+      used.push(saleMarker);
+      cues.sale = box(center, y, 30, 30);
+    }
+
     if (playable && !round.hasLine) {
       const x = scene.keeper[0];
       const y = scene.counter[1] - 59 + Math.round(3 * Math.sin(time * 5));
@@ -495,8 +505,7 @@ export function worldRenderer(canvas, art, scene) {
       }
       const grab = !carried && nearestCatch(round);
       if (carried) {
-        label(used, "drop-action", fishBounds, scene.inBay(carried.x) ?
-          copy.sell(catchPayout(carried)) : touch ? copy.tapSell : copy.keyDrop);
+        label(used, "drop-action", fishBounds, touch ? copy.tapSell : copy.keyDrop);
       } else if (grab) {
         const bounds = box(grab.x, grab.y + 1, 30, 18);
         const [x, y, w, h] = bounds;
@@ -515,6 +524,11 @@ export function worldRenderer(canvas, art, scene) {
       if (inside(fish, scene.shopZone)) {
         const prompt = label(used, "shop", box(...scene.counter, 18, 16), touch ? copy.tapShop : copy.keyShop);
         if (prompt) cues.shop.push(prompt);
+      }
+      if (saleMarker) {
+        const [x, y] = saleMarker;
+        rect(...saleMarker, ink);
+        text("$", x + 4, y + 3, amber, 14);
       }
     }
 
