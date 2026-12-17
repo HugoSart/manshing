@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import {
-  REEL, REEL_TRACK_WIDTH, SHOP_DIALOGUE, advanceShop, buy, castClick, catchPayout, freshRound, interactCatch,
+  REEL, REEL_TRACK_WIDTH, SHOP_DIALOGUE, advanceShop, baitPosition, buy, castClick, catchPayout, freshRound, interactCatch,
   nearestCatch, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop,
 } from "./round.js";
 import { panelButtons, worldRenderer } from "./render.js";
@@ -518,7 +518,7 @@ test("touch swims to a reachable destination and takes only the selected action"
   assert.equal(round.mode, "play");
   assert.deepEqual({ x: round.fish.x, y: round.fish.y }, water);
 
-  tap({ x: 40, y: 165 });
+  tap({ x: 250, y: 165 });
   arrive();
   assert.ok(round.fish.y > 165, "nearest point on the sloping shore is deeper");
   assert.equal(round.fish.x, scene.swimLeft(round.fish.y));
@@ -756,9 +756,9 @@ test("balloon works with any bait, freezes play, and resets ownership on a fresh
   }
 });
 
-test("sand-only casts, early clicks, two-second rest and no candidate retraction", () => {
+test("invalid aim, early clicks, two-second rest and no candidate retraction", () => {
   const { round, events, advance, click, until } = fixture();
-  for (const bad of [null, { x: 71, y: 91 }, { x: 200, y: 87 }, { x: 200, y: 94 }]) click(bad);
+  for (const bad of [null, { x: 71, y: 91 }, { x: 300, y: 30 }, { x: 200, y: 94 }]) click(bad);
   assert.equal(round.cast, null);
   round.citizens[0].tier = 2;
   click();
@@ -776,6 +776,99 @@ test("sand-only casts, early clicks, two-second rest and no candidate retraction
   assert.deepEqual(round.effects, []);
   assert.deepEqual(events, []);
   assert.equal(round.pearls, 0);
+});
+
+test("mouse and scaled touch aim above the road and land at the exposed sand edge", () => {
+  for (const [width, height, touch] of [[960, 540, false], [390, 844, true], [844, 390, true]]) {
+    const [w, h] = viewport(width, height, scene.width, scene.height);
+    const left = (width - w) / 2;
+    const top = (height - h) / 2;
+    const map = (x, y) => pointerAt(left + (x + 0.5) * w / scene.width,
+      top + (y + 0.5) * h / scene.height, { left, top, width: w, height: h }, scene.width, scene.height);
+    const { round, click, advance, until, events } = fixture();
+    const aimAt = (x, y) => {
+      const point = map(x, y);
+      if (touch) return touchIntent(round, scene, point, null, mouth, e => events.push(e));
+      return click(point);
+    };
+    aimAt(71, 88);
+    assert.equal(round.cast, null);
+    aimAt(72, 88);
+    assert.equal(round.cast?.x, 72);
+    assert.equal(round.cast?.y, 88);
+    round.cast = null;
+
+    for (const y of [64, 24]) {
+      aimAt(71, y);
+      const cast = round.cast;
+      assert.deepEqual(baitPosition(round, mouth), mouth);
+      advance(0.325);
+      const falling = baitPosition(round, mouth);
+      assert.equal(falling.x, 71);
+      assert.ok(Math.abs(falling.y - y) < 0.1);
+      advance(0.1);
+      assert.ok(baitPosition(round, mouth).y > falling.y);
+      until(() => cast.state === "retract");
+      assert.deepEqual(baitPosition(round, mouth), { x: 71, y: 86 });
+      assert.equal(cast.citizen, undefined);
+      until(() => round.cast === null);
+    }
+    assert.deepEqual(events, []);
+    assert.equal(round.catches.length, 0);
+
+    aimAt(278, 32);
+    const cast = round.cast;
+    until(() => cast.state === "rest");
+    const landed = baitPosition(round, mouth);
+    assert.deepEqual({ x: landed.x, y: landed.y }, { x: 278, y: 93 });
+    advance(1.9);
+    assert.equal(cast.state, "rest");
+    until(() => cast.state === "tug");
+    assert.deepEqual(events, ["tug"]);
+  }
+});
+
+test("empty bank and seabed taps preserve idle, swim and pending shop intent", () => {
+  const { round } = fixture();
+  const sound = () => {};
+  const initial = { ...round.fish };
+  let intent = null;
+  function tap(point) {
+    const next = touchIntent(round, scene, point, null, mouth, sound);
+    if (next !== undefined) intent = next;
+  }
+  function tick() {
+    stepRound(round, scene, 1 / 120, still, sound, depth, intent?.destination);
+    if (intent && finishTouchIntent(round, scene, intent)) intent = null;
+  }
+  const ground = [{ x: 256, y: 145 }, { x: 300, y: 238 }, { x: 300, y: 257 }];
+  for (const point of ground) {
+    tap(point);
+    tick();
+    assert.deepEqual(round.fish, initial);
+    assert.equal(intent, null);
+  }
+  for (const [point, mode] of [[{ x: 258, y: 145 }, "play"], [{ x: 424, y: 220 }, "shop"]]) {
+    tap(point);
+    const pending = intent;
+    assert.ok(pending);
+    tick();
+    for (const point of ground) {
+      tap(point);
+      assert.equal(intent, pending);
+      tick();
+    }
+    for (let i = 0; intent && i < 600; i++) tick();
+    assert.equal(intent, null);
+    assert.equal(round.mode, mode);
+    if (mode === "play") {
+      const { x, y } = pending.destination;
+      assert.deepEqual({ x: round.fish.x, y: round.fish.y }, { x, y });
+      const stopped = { ...round.fish };
+      tick();
+      assert.deepEqual(round.fish, stopped);
+    }
+  }
 });
 
 test("closest compatible walker wins, ties favor arrival order, and upgrades preserve cast eligibility", () => {
