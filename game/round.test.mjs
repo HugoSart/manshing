@@ -56,6 +56,18 @@ test("tutorial copy, fitting, and HUD hit targets across documented viewports", 
       assert.ok(inside(point, [x, y, w, h]));
     }
   }
+  const close = panelButtons({ mode: "tutorial", hasLine: true }, "en")[0];
+  assert.equal(close.id, "tutorial-close");
+  assert.equal(close.caption, "Close");
+  assert.deepEqual(close.bounds, [292, 49, 64, 24]);
+  for (const [width, height] of [[900, 500], [960, 540], [400, 240], [390, 844], [844, 390]]) {
+    const [displayWidth, displayHeight] = viewport(width, height, scene.width, scene.height);
+    const clientX = (width - displayWidth) / 2 + (close.bounds[0] + close.bounds[2] / 2) * displayWidth / scene.width;
+    const clientY = (height - displayHeight) / 2 + (close.bounds[1] + close.bounds[3] / 2) * displayHeight / scene.height;
+    const point = pointerAt(clientX, clientY, { left: (width - displayWidth) / 2, top: (height - displayHeight) / 2,
+      width: displayWidth, height: displayHeight }, scene.width, scene.height);
+    assert.ok(inside(point, close.bounds));
+  }
 });
 
 function fixture(random = () => 0, hasLine = true) {
@@ -81,6 +93,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   const keys = new EventTarget();
   const canvas = new EventTarget();
   const document = { hidden: false, documentElement: {} };
+  const description = { textContent: "", lang: "" };
   const labels = new Map();
   const digits = Object.entries(atlas.assets["ui/ui_font_9"].glyphs)
     .filter(([letter]) => /[0-9]/.test(letter));
@@ -113,7 +126,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     }),
   ]));
   Object.assign(document, {
-    querySelector: () => canvas,
+    querySelector: selector => selector === "#tutorial-description" ? description : canvas,
     querySelectorAll: () => Object.values(menu),
     createElement() {
       const sheet = {};
@@ -284,6 +297,9 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
       assert.equal(document.activeElement, menu["tutorial-close"]);
       assert.equal(labels.get("tutorial-close:aria-label"), "Fechar");
       assert.equal(labels.get("tutorial-close:aria-describedby"), "tutorial-description");
+      assert.equal(description.textContent, locales["pt-BR"].tutorial.join(". "));
+      assert.equal(description.lang, "pt-BR");
+      assert.ok(description.textContent.includes(locales["pt-BR"].tutorial.at(-1)));
     } else assert.equal(document.activeElement, menu.tutorial);
   }
   assert.equal(menu.tutorial.hidden, false);
