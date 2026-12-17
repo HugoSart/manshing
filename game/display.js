@@ -34,14 +34,22 @@ export function setupDisplay(canvas, copy, cancelPresses) {
   let operation;
   let frame;
   let previousRect;
+  let menuVisible = false;
+
+  function renderButton(strings) {
+    const unavailable = !fullscreen && !enterRequest();
+    button.hidden = !menuVisible || unavailable;
+    if (!button.hidden) {
+      button.setAttribute("aria-label", strings.fullscreen);
+      button.setAttribute("aria-pressed", String(fullscreen));
+    }
+    return unavailable;
+  }
 
   function renderControls(landscape) {
     const strings = copy();
-    const unavailable = !fullscreen && !enterRequest();
+    const unavailable = renderButton(strings);
     const safariTab = iphoneSafari && !standalone.matches && !navigator.standalone;
-    button.hidden = unavailable;
-    const caption = fullscreen ? strings.exitFullscreen : strings.fullscreen;
-    if (button.textContent !== caption) button.textContent = caption;
     hint.hidden = landscape || !coarse.matches;
     if (hint.textContent !== strings.rotateHint) hint.textContent = strings.rotateHint;
     const guidance = safariTab && (unavailable || message === "fullscreenFailed") ? "hideToolbar" :
@@ -132,7 +140,9 @@ export function setupDisplay(canvas, copy, cancelPresses) {
       failed(request);
     }
   }
-  button.addEventListener("click", toggleFullscreen);
+  button.addEventListener("click", () => {
+    if (!button.hidden) toggleFullscreen();
+  });
   window.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !active()) return;
     event.preventDefault();
@@ -156,5 +166,12 @@ export function setupDisplay(canvas, copy, cancelPresses) {
   standalone.addEventListener("change", scheduleFit);
   new ResizeObserver(scheduleFit).observe(stage);
   fit();
-  return { button, update: scheduleFit };
+  return {
+    button,
+    update(showMenu) {
+      menuVisible = showMenu;
+      renderButton(copy());
+      scheduleFit();
+    },
+  };
 }

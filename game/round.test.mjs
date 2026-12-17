@@ -128,14 +128,22 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     }),
   ]));
   const elements = {
-    canvas, "#screen": {},
+    canvas, "#screen": { requestFullscreen: () => setFullscreen(elements["#screen"]) },
     "#display": { style: {}, classList: { toggle: noop } },
     "#stage": { getBoundingClientRect: canvas.getBoundingClientRect },
-    "#fullscreen": new EventTarget(), "#rotate-hint": {}, "#fullscreen-status": {},
+    "#fullscreen": Object.assign(new EventTarget(), {
+      style: {}, setAttribute: (name, value) => labels.set("fullscreen:" + name, value),
+    }),
+    "#rotate-hint": {}, "#fullscreen-status": {},
     "#tutorial-description": description,
   };
+  function setFullscreen(element) {
+    document.fullscreenElement = element;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  }
   Object.assign(keys, { innerWidth: scene.width, innerHeight: scene.height, screen: {} });
   Object.assign(document, {
+    exitFullscreen: () => setFullscreen(null),
     querySelector: selector => elements[selector],
     querySelectorAll: () => Object.values(menu),
     createElement() {
@@ -207,11 +215,35 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   };
 
   const code = "klapaucius";
+  const fullscreen = elements["#fullscreen"];
+  assert.equal(fullscreen.hidden, false);
+  assert.equal(labels.get("fullscreen:aria-label"), "Toggle Full-Screen");
+  assert.equal(labels.get("fullscreen:aria-pressed"), "false");
+  keyboardTarget = document.activeElement = fullscreen;
+  for (const key of ["Enter", " "]) {
+    assert.equal(down(key).defaultPrevented, false, key);
+    assert.equal(down(key, true).defaultPrevented, true, key);
+    up(key);
+  }
+  assert.equal(down("Tab").defaultPrevented, false);
+  fullscreen.dispatchEvent(new Event("click"));
+  assert.equal(document.fullscreenElement, elements["#screen"]);
+  draw();
+  assert.equal(labels.get("fullscreen:aria-label"), "Toggle Full-Screen");
+  assert.equal(labels.get("fullscreen:aria-pressed"), "true");
+  document.exitFullscreen();
+  draw();
+  assert.equal(labels.get("fullscreen:aria-pressed"), "false");
+  keyboardTarget = undefined;
+  canvas.focus();
   assert.ok(!labels.get("aria-label").toLowerCase().includes(code));
   dispatch(menu["locale-pt-BR"], "click", { detail: 1, clientX: 240, clientY: 16 });
   assert.equal(document.documentElement.lang, "en");
   type(code + "kla");
   tap("Enter");
+  assert.equal(fullscreen.hidden, true);
+  fullscreen.dispatchEvent(new Event("click"));
+  assert.equal(document.fullscreenElement, null);
   type("paucius");
   type("kla");
   assert.equal(draw(), "");
@@ -279,14 +311,21 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   assert.equal(document.activeElement, menu.resume);
   assert.equal(labels.get("resume:aria-label"), "Resume");
   assert.equal(labels.get("reset:aria-label"), "Reset");
+  assert.equal(fullscreen.hidden, false);
+  fullscreen.dispatchEvent(new Event("click"));
+  assert.equal(document.fullscreenElement, elements["#screen"]);
   dispatch(menu["locale-pt-BR"], "click", { detail: 0 });
   assert.equal(document.documentElement.lang, "pt-BR");
   assert.equal(labels.get("locale-pt-BR:aria-pressed"), "true");
   assert.equal(labels.get("resume:aria-label"), "Retomar");
+  assert.equal(labels.get("fullscreen:aria-label"), "Alternar tela cheia");
+  fullscreen.dispatchEvent(new Event("click"));
+  assert.equal(document.fullscreenElement, null);
   click(310, 125);
   tap("q");
   assert.equal(draw(30), "100");
   dispatch(menu.resume, "click", { detail: 0 });
+  assert.equal(fullscreen.hidden, true);
   assert.equal(document.activeElement, menu.menu);
   assert.equal(draw(), "100");
   dispatch(menu.menu, "click", { detail: 0 });
@@ -302,14 +341,8 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   for (let i = 0; i < 14; i++) tap("Enter");
   assert.equal(draw(), "0");
 
-  await t.test("fullscreen button focus keeps gameplay hotkeys and native activation", () => {
-    keyboardTarget = document.activeElement = elements["#fullscreen"];
-    for (const key of ["Enter", " "]) {
-      assert.equal(down(key).defaultPrevented, false, key);
-      assert.equal(down(key, true).defaultPrevented, true, key);
-      up(key);
-    }
-    assert.equal(down("Tab").defaultPrevented, false);
+  await t.test("gameplay hotkeys work after leaving the pause menu", () => {
+    keyboardTarget = document.activeElement;
     for (const key of ["w", "a", "s", "d", "e"]) {
       assert.equal(down(key).defaultPrevented, true, key);
       up(key);
@@ -322,7 +355,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     tap("q");
     type(code);
     assert.equal(draw(), "100", "play resumed");
-    assert.equal(document.activeElement, elements["#fullscreen"]);
+    assert.equal(document.activeElement, menu.menu);
   });
   keyboardTarget = undefined;
 

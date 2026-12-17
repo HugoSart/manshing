@@ -62,6 +62,7 @@ const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
 const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
 const rewardContinue = { id: "advance", bounds: [196, 149, 88, 24] };
 export const menuTitle = "MANSHING";
+export const fullscreenBounds = [288, 230, 188, 36];
 
 export function panelButtons(round, locale = "en") {
   const copy = locales[locale];
@@ -157,7 +158,24 @@ export function worldRenderer(canvas, art, scene) {
     if (action.selected) rect(left + 20, y + 17, textWidth - 1, 1, color);
   }
 
-  function drawMenu(actions, copy, pointer, focused, held, touch, paused) {
+  function drawFullscreen(caption) {
+    const [x, y, w, h] = fullscreenBounds;
+    const right = x + w;
+    const middle = y + h / 2;
+    const iconX = right - 15;
+    const iconY = middle - 4;
+    const labelX = iconX - 6 - measure(caption);
+    rect(labelX - 6, middle - 8, right - labelX + 6, 17, ink);
+    text(caption, labelX, middle - 3);
+    for (const dx of [0, 8]) {
+      for (const dy of [0, 8]) {
+        rect(iconX + (dx ? 6 : 0), iconY + dy, 3, 1, foam);
+        rect(iconX + dx, iconY + (dy ? 6 : 0), 1, 3, foam);
+      }
+    }
+  }
+
+  function drawMenu(actions, copy, pointer, focused, held, touch, paused, showFullscreen) {
     drawOrigin("ui/ui_panel_menu");
     sprite("ui/ui_icon_fish", 170, 45);
     centered(menuTitle, 258, 46, 14);
@@ -173,6 +191,7 @@ export function worldRenderer(canvas, art, scene) {
       centered(input, 136 + width / 2, y + 2);
       text(action, 244, y + 2);
     });
+    if (showFullscreen) drawFullscreen(copy.fullscreen);
   }
 
   function drawMenuGear(pointer) {
@@ -362,7 +381,7 @@ export function worldRenderer(canvas, art, scene) {
     }
   }
 
-  return function render(round, pointer, focused, held, touch, locale = "en") {
+  return function render(round, pointer, focused, held, touch, locale = "en", showFullscreen = false) {
     const copy = locales[locale];
     const actions = panelButtons(round, locale);
     const playable = round.mode === "play";
@@ -372,7 +391,7 @@ export function worldRenderer(canvas, art, scene) {
     for (const layer of terrain) drawOrigin("scene/" + layer);
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
-      drawMenu(actions, copy, pointer, focused, held, touch, false);
+      drawMenu(actions, copy, pointer, focused, held, touch, false, showFullscreen);
       sides.clear();
       return;
     }
@@ -652,7 +671,7 @@ export function worldRenderer(canvas, art, scene) {
     }
     if (round.mode === "paused") {
       drawOrigin("ui/ui_shop_scrim");
-      drawMenu(actions, copy, pointer, false, held, touch, true);
+      drawMenu(actions, copy, pointer, false, held, touch, true, showFullscreen);
     }
     return cues;
   };
