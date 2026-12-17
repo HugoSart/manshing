@@ -19,6 +19,57 @@ const still = { x: 0, y: 0 };
 const rest = atlas.assets["beachgoers/beachgoer_body_b1_s1_settle"];
 const depth = rest.sockets[0].ground[1] - rest.pivot[1];
 
+test("tutorial copy, fitting, and HUD hit targets across documented viewports", () => {
+  const expectedEnglish = [
+    "Click on the beach to throw the bait",
+    "Grab the human and drop it in the shop yellow area",
+    "Buy new baits to catch healthier humans",
+    "HINT: If you do a perfect catch (catch while in the inner window), you get extra pearls.",
+  ];
+  for (const locale of ["en", "pt-BR", "es"]) {
+    const copy = locales[locale].tutorial;
+    if (locale === "en") assert.deepEqual(copy, expectedEnglish);
+    const bounds = [128, 224];
+    for (const entry of copy) {
+      let line = "";
+      for (const word of entry.split(" ")) {
+        const candidate = line ? line + " " + word : word;
+        const width = [...candidate.normalize("NFC")].reduce((sum, glyph) =>
+          sum + (atlas.assets["ui/ui_font_9"].glyphs[glyph] ?? atlas.assets["ui/ui_font_9"].glyphs["?"])[4], 0);
+        if (width > bounds[1]) { assert.ok(line.length); line = word; }
+        else line = candidate;
+      }
+    }
+  }
+  const unlocked = { mode: "play", hasLine: true };
+  const actions = panelButtons(unlocked, "en");
+  assert.deepEqual(actions.map(({ id }) => id), ["menu", "tutorial"]);
+  assert.deepEqual(actions.map(({ bounds: target }) => target), [[8, 174, 28, 28], [40, 174, 28, 28]]);
+  for (const [width, height] of [[900, 500], [960, 540], [400, 240], [390, 844], [844, 390]]) {
+    const [displayWidth, displayHeight] = viewport(width, height, scene.width, scene.height);
+    for (const { bounds: [x, y, w, h] } of actions) {
+      const clientX = (width - displayWidth) / 2 + (x + w / 2) * displayWidth / scene.width;
+      const clientY = (height - displayHeight) / 2 + (y + h / 2) * displayHeight / scene.height;
+      const point = pointerAt(clientX, clientY,
+        { left: (width - displayWidth) / 2, top: (height - displayHeight) / 2, width: displayWidth, height: displayHeight },
+        scene.width, scene.height);
+      assert.ok(inside(point, [x, y, w, h]));
+    }
+  }
+  const close = panelButtons({ mode: "tutorial", hasLine: true }, "en")[0];
+  assert.equal(close.id, "tutorial-close");
+  assert.equal(close.caption, "Close");
+  assert.deepEqual(close.bounds, [292, 49, 64, 24]);
+  for (const [width, height] of [[900, 500], [960, 540], [400, 240], [390, 844], [844, 390]]) {
+    const [displayWidth, displayHeight] = viewport(width, height, scene.width, scene.height);
+    const clientX = (width - displayWidth) / 2 + (close.bounds[0] + close.bounds[2] / 2) * displayWidth / scene.width;
+    const clientY = (height - displayHeight) / 2 + (close.bounds[1] + close.bounds[3] / 2) * displayHeight / scene.height;
+    const point = pointerAt(clientX, clientY, { left: (width - displayWidth) / 2, top: (height - displayHeight) / 2,
+      width: displayWidth, height: displayHeight }, scene.width, scene.height);
+    assert.ok(inside(point, close.bounds));
+  }
+});
+
 function fixture(random = () => 0, hasLine = true) {
   const round = freshRound(scene, random);
   if (hasLine) {
@@ -42,10 +93,11 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   const keys = new EventTarget();
   const canvas = new EventTarget();
   const document = { hidden: false, documentElement: {} };
+  const description = { textContent: "", lang: "" };
   const labels = new Map();
   const digits = Object.entries(atlas.assets["ui/ui_font_9"].glyphs)
     .filter(([letter]) => /[0-9]/.test(letter));
-  let frame, now = 0, hud = "";
+  let frame, now = 0, hud = "", drawnImages = [];
   const noop = () => {};
   function context(drawImage) {
     return new Proxy({ drawImage, getImageData: () => ({ data: [] }) }, {
@@ -59,20 +111,22 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     focus: () => { document.activeElement = canvas; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: scene.width, height: scene.height }),
     getContext: () => context((image, sx, sy, w, h, x, y) => {
+      drawnImages.push({ src: image.src, sx, sy, w, h, x, y });
       if (y === 213 && image.src?.endsWith("/ui_font_9.png")) {
         hud += digits.find(([, glyph]) => glyph[0] === sx && glyph[1] === sy)?.[0] ?? "";
       }
     }),
   });
-  const menu = Object.fromEntries(["menu", "resume", "reset", ...languages.map(({ id }) => "locale-" + id)].map(action => [action,
+  const menu = Object.fromEntries(["menu", "tutorial", "tutorial-close", "resume", "reset", ...languages.map(({ id }) => "locale-" + id)].map(action => [action,
     Object.assign(new EventTarget(), {
       dataset: { action }, style: {}, hidden: true,
       setAttribute: (name, value) => labels.set(action + ":" + name, value),
+      removeAttribute: name => labels.delete(action + ":" + name),
       focus() { document.activeElement = this; },
     }),
   ]));
   Object.assign(document, {
-    querySelector: () => canvas,
+    querySelector: selector => selector === "#tutorial-description" ? description : canvas,
     querySelectorAll: () => Object.values(menu),
     createElement() {
       const sheet = {};
@@ -111,6 +165,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   function draw(frames = 1) {
     for (let i = 0; i < frames; i++) {
       hud = "";
+      drawnImages = [];
       frame(now += 50);
     }
     return hud;
@@ -120,6 +175,19 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     const pointer = { button: 0, isPrimary: true, pointerId: 1, clientX, clientY };
     dispatch(canvas, "pointerdown", pointer);
     dispatch(keys, "pointerup", pointer);
+  };
+  const activateControl = (id, type = "mouse") => {
+    const control = menu[id];
+    const left = parseFloat(control.style.left) * scene.width / 100;
+    const top = parseFloat(control.style.top) * scene.height / 100;
+    const width = parseFloat(control.style.width) * scene.width / 100;
+    const height = parseFloat(control.style.height) * scene.height / 100;
+    const clientX = left + width / 2, clientY = top + height / 2;
+    if (type === "keyboard") { document.activeElement = control; dispatch(control, "click", { detail: 0 }); }
+    else {
+      dispatch(control, "pointerdown", { button: 0, isPrimary: true, pointerId: 2, pointerType: type === "touch" ? "touch" : "mouse" });
+      dispatch(control, "click", { detail: 1, clientX, clientY });
+    }
   };
 
   const code = "klapaucius";
@@ -209,6 +277,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   dispatch(menu.reset, "click", { detail: 0 });
   assert.equal(document.activeElement, menu.menu);
   assert.equal(menu.resume.hidden, true);
+  assert.equal(menu.tutorial.hidden, true);
   assert.equal(document.documentElement.lang, "pt-BR");
   assert.equal(draw(), "");
   move("d", 22);
@@ -216,6 +285,27 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   tap("q");
   for (let i = 0; i < 14; i++) tap("Enter");
   assert.equal(draw(), "0");
+  assert.equal(menu.menu.hidden, false);
+  assert.equal(menu.tutorial.hidden, false);
+  assert.equal(labels.get("tutorial:aria-label"), "Tutorial");
+  assert.notDeepEqual(menu.menu.style, menu.tutorial.style);
+  for (const [id, modality] of [["tutorial", "mouse"], ["tutorial-close", "keyboard"], ["tutorial", "touch"], ["tutorial-close", "mouse"]]) {
+    activateControl(id, modality);
+    draw();
+    assert.equal(menu["tutorial-close"].hidden, id !== "tutorial");
+    if (id === "tutorial") {
+      assert.equal(document.activeElement, menu["tutorial-close"]);
+      assert.equal(labels.get("tutorial-close:aria-label"), "Fechar");
+      assert.equal(labels.get("tutorial-close:aria-describedby"), "tutorial-description");
+      assert.equal(description.textContent, locales["pt-BR"].tutorial.join(". "));
+      assert.equal(description.lang, "pt-BR");
+      assert.ok(description.textContent.includes(locales["pt-BR"].tutorial.at(-1)));
+    } else assert.equal(document.activeElement, menu.tutorial);
+  }
+  assert.equal(menu.tutorial.hidden, false);
+  activateControl("menu"); draw();
+  activateControl("reset"); draw();
+  assert.equal(menu.tutorial.hidden, true);
 });
 
 test("locale preference order, explicit persistence, and unavailable storage", () => {
