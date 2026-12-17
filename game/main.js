@@ -63,6 +63,7 @@ function gameAudio() {
 }
 
 const canvas = document.querySelector("canvas");
+const menuControls = [...document.querySelectorAll("#round-menu button")];
 async function start() {
   const art = await loadArt();
   const scene = sceneGeometry(art.atlas);
@@ -88,7 +89,7 @@ async function start() {
   let previous = performance.now();
   const controlsLabel = canvas.getAttribute("aria-label");
 
-  function modeChanged() {
+  function modeChanged(previousMode) {
     audio.stopShopText();
     pressed.clear();
     pearlCodeIndex = 0;
@@ -97,16 +98,32 @@ async function start() {
     carry = 0;
     previous = performance.now();
     const single = round.mode === "menu" || round.mode === "win";
+    const actions = panelButtons(round);
+    canvas.tabIndex = round.mode === "paused" ? -1 : 0;
     canvas.setAttribute("role", single ? "button" : "img");
     canvas.setAttribute("aria-label", round.mode === "menu" ?
-      `${menuTitle}. ${menuSubtitle}. Play. ${controlsLabel}` :
-      round.mode === "win" ? `${winMessage} OK` : controlsLabel);
+      `${menuTitle}. ${menuSubtitle}. ${actions[0].caption}. ${controlsLabel}` :
+      round.mode === "win" ? `${winMessage} ${actions[0].caption}` : controlsLabel);
+    for (const control of menuControls) {
+      const action = actions.find(item => item.id === control.dataset.action);
+      control.hidden = !action;
+      if (!action) continue;
+      const [x, y, w, h] = action.bounds;
+      control.setAttribute("aria-label", action.caption);
+      Object.assign(control.style, {
+        left: `${100 * x / scene.width}%`, top: `${100 * y / scene.height}%`,
+        width: `${100 * w / scene.width}%`, height: `${100 * h / scene.height}%`,
+      });
+      if (action.id === "resume" || previousMode === "paused") control.focus({ preventScroll: true });
+    }
     if (single) canvas.focus({ preventScroll: true });
   }
 
   function activate(id) {
     const previousMode = round.mode;
-    if (id === "play") round = freshRound(scene);
+    if (id === "play" || id === "reset") round = freshRound(scene);
+    else if (id === "menu") round.mode = "paused";
+    else if (id === "resume") round.mode = "play";
     else if (id === "ok") round = { mode: "menu" };
     else if (id === "close") toggleShop(round, scene);
     else if (id === "advance") {
@@ -114,7 +131,7 @@ async function start() {
       advanceShop(round);
     }
     else buy(round, id, audio.play);
-    if (round.mode !== previousMode) modeChanged();
+    if (round.mode !== previousMode) modeChanged(previousMode);
   }
 
   function resize() {
@@ -145,13 +162,34 @@ async function start() {
   canvas.addEventListener("pointerleave", event => {
     if (event.pointerType !== "touch") pointer = null;
   });
+  for (const control of menuControls) {
+    const { action: id } = control.dataset;
+    control.addEventListener("pointerdown", event => {
+      touch = event.pointerType === "touch";
+      pointerPress = touchPress = null;
+    });
+    control.addEventListener("pointermove", event => {
+      if (event.pointerType !== "touch") pointer = map(event);
+    });
+    control.addEventListener("pointerleave", () => { pointer = null; });
+    control.addEventListener("click", event => {
+      if (control.hidden || (event.detail > 0 && !hitAction(id, map(event)))) return;
+      audio.unlock();
+      activate(id);
+    });
+  }
   canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !event.isPrimary) return;
+    if (round.mode === "paused") {
+      event.preventDefault();
+      return;
+    }
     const point = map(event);
     if (!point) return;
     touch = event.pointerType === "touch";
     audio.unlock();
     const action = panelButtons(round).find(item => !item.disabled && inside(point, item.bounds));
+    if (action?.id === "menu") return;
     if (touch) {
       pointer = null;
       touchPress = { id: action?.id, pointerId: event.pointerId, point, cues,
@@ -175,7 +213,7 @@ async function start() {
       touchPress = null;
       const point = map(event);
       if (!point || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;
-      if (round.mode === "play") {
+      if (round.mode === "play" && !hitAction("menu", point)) {
         intent = touchIntent(round, scene, press.point, press.cues,
           fishPose(art.atlas.assets, round).mouth, audio.play);
       } else if (hitAction(press.id, point)) activate(press.id);
@@ -192,6 +230,11 @@ async function start() {
   });
   window.addEventListener("keydown", event => {
     const name = key(event);
+    if ((name === "Enter" || name === " ") && menuControls.includes(event.target)) {
+      if (event.repeat) event.preventDefault();
+      return;
+    }
+    if (round.mode === "paused") return;
     if (round.mode === "play" && !event.repeat && name !== "Shift" && name !== "CapsLock") {
       if (event.timeStamp - pearlCodeStarted > 10_000 || name !== pearlCode[pearlCodeIndex]) {
         pearlCodeIndex = 0;
@@ -228,7 +271,7 @@ async function start() {
     if (name === "q") {
       const previousMode = round.mode;
       toggleShop(round, scene);
-      if (round.mode !== previousMode) modeChanged();
+      if (round.mode !== previousMode) modeChanged(previousMode);
     } else if (round.mode === "play") {
       if (name === "e") interactCatch(round, scene);
       else pressed.add(name);
@@ -260,7 +303,7 @@ async function start() {
       stepRound(round, scene, step, swim, audio.play, restDepth, moving?.destination);
       carry -= step;
       if (moving && finishTouchIntent(round, scene, moving)) intent = null;
-      if (round.mode !== previousMode) modeChanged();
+      if (round.mode !== previousMode) modeChanged(previousMode);
     }
     if (!document.hidden) stepShop(round, elapsed, audio.play);
     if (round.mode === "ascent" && !document.hidden) {

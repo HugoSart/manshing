@@ -12,8 +12,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
   body { margin: 0; height: 100dvh; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: #103944; color: #f5f8eb; }
+  #game { position: relative; }
   canvas { display: block; max-width: 100%; max-height: 100%; image-rendering: pixelated; touch-action: none; outline: none; }
+  #round-menu { position: absolute; inset: 0; pointer-events: none; }
+  #round-menu button { position: absolute; pointer-events: auto; touch-action: none; cursor: pointer; background: transparent; border: 0; padding: 0; forced-color-adjust: none; }
+  #round-menu button:focus:not(:focus-visible) { outline: none; }
+  #round-menu button:focus-visible { outline: 2px solid #ffd17a; outline-offset: -2px; }
 </style>
-<canvas width="480" height="270" tabindex="0" aria-label="Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter. On touch, tap water to swim, sand to cast, the tug cue to reel, a catch to grab, the marked bay to sell, or the counter to shop."></canvas>
+<div id="game">
+  <canvas width="480" height="270" tabindex="0" aria-label="Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter. On touch, tap water to swim, sand to cast, the tug cue to reel, a catch to grab, the marked bay to sell, or the counter to shop."></canvas>
+  <div id="round-menu">
+    <button type="button" data-action="menu" hidden></button>
+    <button type="button" data-action="resume" hidden></button>
+    <button type="button" data-action="reset" hidden></button>
+  </div>
+</div>
 <script type="module" src="./game/main.js"></script>
 </html>
