@@ -6,6 +6,8 @@
 
 Use the fixed 480 × 270 scene for every screen. Fit the largest whole-number scale that fits the available display area and center it on Deep teal bars. At 960 × 540 the game draws at 2×. A 900 × 500 browser area draws the same composition at 1×. Below 480 × 270, fit the whole scene proportionally and use browser filtering for the final downscale to preserve thin glyph strokes. Snap UI bounds and anchors to the logical grid and map pointer coordinates through the displayed canvas rectangle. Bars receive no game or panel clicks. Every screen retains its layout, hit regions, and controls as the canvas scales.
 
+Draw the same decorated sky and beach layers at their atlas origins in every scene. Leave scenery behind the panels and the shop scrim so visible landmarks keep their positions.
+
 Keep screen panels inside an 8 px safe margin. Anchor the 24 px high opaque HUD at (8, 206). Separate the pearl icon and right-aligned balance from the Manshing Line and equipped bait icons with a 1 px divider. During play, place the 200 × 28 objective plate at (8, 234), 4 px below the HUD. Both appear after the Hamburguer confirmation. The HUD remains visible above the shop scrim and during ascent. It reflects the equipped bait immediately after purchase and the balance on the same frame as a sale or purchase.
 
 ## Annotated wireframes
@@ -83,14 +85,15 @@ Ascent                                Win, after the sprite clears
 │ ↑ balloon                    │     │          quiet scene          │
 │ |                             │     │                               │
 │ fish   ↑                      │     │       ┌───────────────┐       │
-│~~~~~~~~~~~~~~~ waterline ~~~~~│     │       │  You escaped! │       │
+│~~~~~~~~~~~~~~~ waterline ~~~~~│     │       │ You're now a  │       │
+│                               │     │       │ cloud citizen!│       │
 │    °                          │     │       │     [ OK ]    │       │
 │      ° bubbles                │     │       └───────────────┘       │
 │ [ pearl │ line bait ]         │     │                                │
 └───────────────────────────────┘     └───────────────────────────────┘
 ```
 
-Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear the objective, interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Give the 88 × 24 OK button initial focus. OK returns to the menu. The next Play creates a fresh round with zero pearls, one Tier 1 walker, both rewards pending, casting locked, the counter marker visible, and the HUD and objective hidden.
+Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear the objective, interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Center **You're now a cloud citizen!** on two lines in the 9 px font. Give the 88 × 24 OK button initial focus and use **You're now a cloud citizen! OK** as the canvas button's accessible name. OK returns to the menu. The next Play creates a fresh round with zero pearls, one Tier 1 walker, both rewards pending, casting locked, the counter marker visible, and the HUD and objective hidden.
 
 ## Contextual feedback
 

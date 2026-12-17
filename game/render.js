@@ -32,6 +32,8 @@ const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
 const rewardContinue = { id: "advance", bounds: [196, 149, 88, 24], caption: "Continue" };
 export const menuTitle = "MANSHING";
 export const menuSubtitle = "The Revenge";
+const winLines = ["You're now a", "cloud citizen!"];
+export const winMessage = winLines.join(" ");
 const legend = [
   ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
   ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
@@ -260,8 +262,8 @@ export function worldRenderer(canvas, art, scene) {
   return function render(round, pointer, focused, held, touch) {
     const playable = round.mode === "play";
     const cues = playable ? { reel: null, catches: [], shop: [] } : null;
-    drawOrigin(playable ? "scene/scene_backdrop_decorated" : "scene/scene_backdrop");
-    drawOrigin(playable ? "scene/terrain_beach_decorated" : "scene/terrain_beach");
+    drawOrigin("scene/scene_backdrop_decorated");
+    drawOrigin("scene/terrain_beach_decorated");
     for (const layer of terrain) drawOrigin("scene/" + layer);
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
@@ -491,7 +493,7 @@ export function worldRenderer(canvas, art, scene) {
       text(String(round.pearls), 204, 222, pearl, 14);
     } else if (round.mode === "win") {
       drawOrigin("ui/ui_panel_win");
-      centered("You escaped!", 240, 113, 9);
+      winLines.forEach((line, index) => centered(line, 240, 108 + index * 12, 9));
       button(okButton, pointer, focused, held);
       return;
     }
