@@ -1,7 +1,7 @@
 import { inside, pointerAt, sceneGeometry } from "./geometry.js";
 import { BAITS, advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
-import { fullscreenBounds, menuTitle, panelButtons, worldRenderer } from "./render.js";
+import { fullscreenBounds, fullscreenRenderer, menuTitle, panelButtons, worldRenderer } from "./render.js";
 import { finishTouchIntent, touchIntent } from "./touch.js";
 import { loadLocale, locales, saveLocale } from "./locales.js";
 import { setupDisplay } from "./display.js";
@@ -75,6 +75,8 @@ async function start() {
   const scene = sceneGeometry(art.atlas);
   let round = { mode: "menu" };
   const render = worldRenderer(canvas, art, scene);
+  const drawFullscreen = fullscreenRenderer(document.querySelector("#fullscreen-art"), art);
+  drawFullscreen(locales[locale].fullscreen);
   const audio = gameAudio();
   const rest = art.atlas.assets["beachgoers/beachgoer_body_b1_s1_settle"];
   const restDepth = rest.sockets[0].ground[1] - rest.pivot[1];
@@ -176,6 +178,7 @@ async function start() {
       relocalizeShop(round, locales[locale].dialogue, locales[language].dialogue);
       locale = language;
       document.documentElement.lang = locale;
+      drawFullscreen(locales[locale].fullscreen);
       updateControls(undefined, false);
       return;
     }
@@ -373,7 +376,7 @@ async function start() {
     }
     updateCanvasName();
     cues = render(round, touchPress?.id ? touchPress.point : pointer, document.activeElement === canvas,
-      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch, locale, !display.button.hidden);
+      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch, locale);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
