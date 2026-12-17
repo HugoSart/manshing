@@ -49,9 +49,11 @@ function menuRow(actions) {
 }
 const startupActions = menuRow(["play"]);
 const pausedActions = menuRow(["resume", "reset"]);
-const languageActions = languages.map(({ id, name, lines }, index) => ({
-  id: "locale-" + id, locale: id, caption: name, lines,
-  bounds: [106 + index * 90, 127, 88, 24],
+const languageBounds = {
+  en: [82, 4, 76, 24], "pt-BR": [168, 4, 144, 24], es: [322, 4, 76, 24],
+};
+const languageActions = languages.map(({ id, name }) => ({
+  id: "locale-" + id, locale: id, caption: name, bounds: languageBounds[id],
 }));
 const okButton = { id: "ok", bounds: [196, 137, 88, 24] };
 const dialogueClose = { id: "close", bounds: [292, 68, 64, 24] };
@@ -111,28 +113,57 @@ export function worldRenderer(canvas, art, scene) {
     text(value, x - Math.floor(measure(value, size) / 2), y, color, size);
   }
 
-  function button({ id, bounds: [x, y, w, h], caption, lines, selected, price, disabled }, pointer, focused, held) {
+  function button({ id, bounds: [x, y, w, h], caption, price, disabled }, pointer, focused, held) {
     const name = "ui/ui_button_" + w;
     const hover = inside(pointer, [x, y, w, h]);
     const pressed = id === held && (hover || (focused && !price));
     const state = disabled ? "disabled" : pressed ? "pressed" :
       focused && !price ? "focus" : hover ? "hover" : price ? "buy" : "rest";
     sprite(name, x, y, assets[name].states.indexOf(state));
-    const color = disabled ? muted : selected ? amber : foam;
-    if (lines) {
-      lines.forEach((row, index) => centered(row, x + w / 2, y + 3 + index * 9, 7, color));
-    } else {
-      centered(caption, x + w / 2, y + 8 + Number(state === "pressed"), 7, color);
-    }
-    if (selected) rect(x + 4, y + 8, 2, 7, amber);
+    centered(caption, x + w / 2, y + 8 + Number(state === "pressed"), 7, disabled ? muted : foam);
   }
 
-  function drawMenu(actions, copy, pointer, focused, held, touch) {
+  function drawFlag(locale, x, y) {
+    if (locale === "en") {
+      rect(x, y, 15, 9, "#24467F");
+      line({ x, y }, { x: x + 14, y: y + 8 }, foam);
+      line({ x, y: y + 8 }, { x: x + 14, y }, foam);
+      rect(x + 5, y, 5, 9, foam);
+      rect(x, y + 2, 15, 5, foam);
+      rect(x + 6, y, 3, 9, "#BE2036");
+      rect(x, y + 3, 15, 3, "#BE2036");
+    } else if (locale === "pt-BR") {
+      rect(x, y, 15, 9, "#168047");
+      [3, 7, 11, 7, 3].forEach((width, row) => rect(x + (15 - width) / 2, y + 2 + row, width, 1, "#FFDB46"));
+      rect(x + 6, y + 3, 3, 3, "#254A90");
+      rect(x + 6, y + 4, 2, 1, foam);
+    } else if (locale === "es") {
+      rect(x, y, 15, 9, "#B92030");
+      rect(x, y + 2, 15, 5, "#FFCB39");
+      rect(x + 4, y + 3, 2, 3, "#B92030");
+    }
+  }
+
+  function languageButton(action, pointer, paused) {
+    const [x, y, width] = action.bounds;
+    const textWidth = measure(action.caption);
+    const left = x + Math.floor((width - 20 - textWidth) / 2);
+    const hover = inside(pointer, action.bounds);
+    const color = paused ? (hover ? amber : foam) : (hover ? "#264E80" : ink);
+    drawFlag(action.locale, left, y + 7);
+    text(action.caption, left + 20, y + 8, color);
+    if (action.selected) rect(left + 20, y + 17, textWidth - 1, 1, color);
+  }
+
+  function drawMenu(actions, copy, pointer, focused, held, touch, paused) {
     drawOrigin("ui/ui_panel_menu");
     sprite("ui/ui_icon_fish", 170, 45);
     centered(menuTitle, 258, 46, 14);
     centered(copy.subtitle, 258, 65, 9, amber);
-    for (const action of actions) button(action, pointer, focused && action.id === "play", held);
+    for (const action of actions) {
+      if (action.locale) languageButton(action, pointer, paused);
+      else button(action, pointer, focused && action.id === "play", held);
+    }
     (touch ? copy.touchLegend : copy.legend).forEach(([input, action], i) => {
       const y = 155 + 14 * i;
       const width = Math.max(12, measure(input) + 8);
@@ -339,7 +370,7 @@ export function worldRenderer(canvas, art, scene) {
     for (const layer of terrain) drawOrigin("scene/" + layer);
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
-      drawMenu(actions, copy, pointer, focused, held, touch);
+      drawMenu(actions, copy, pointer, focused, held, touch, false);
       sides.clear();
       return;
     }
@@ -570,7 +601,7 @@ export function worldRenderer(canvas, art, scene) {
     if (playable) drawMenuGear(pointer);
     if (round.mode === "paused") {
       drawOrigin("ui/ui_shop_scrim");
-      drawMenu(actions, copy, pointer, false, held, touch);
+      drawMenu(actions, copy, pointer, false, held, touch, true);
     }
     return cues;
   };
