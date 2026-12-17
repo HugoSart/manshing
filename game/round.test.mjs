@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import {
-  REEL, SHOP_DIALOGUE, advanceShop, buy, castClick, catchPayout, freshRound, interactCatch, nearestCatch, stepAscent,
-  stepRound, stepShop, toggleShop,
+  REEL, REEL_TRACK_WIDTH, SHOP_DIALOGUE, advanceShop, buy, castClick, catchPayout, freshRound, interactCatch,
+  nearestCatch, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop,
 } from "./round.js";
-import { panelButtons } from "./render.js";
-import { animationFrame, citizenAsset, citizenLayers } from "./art.js";
+import { panelButtons, worldRenderer } from "./render.js";
+import { animationFrame, citizenAsset, citizenLayers, drawing } from "./art.js";
 import { finishTouchIntent, touchIntent } from "./touch.js";
+import { languages, loadLocale, locales, preferredLocale, saveLocale } from "./locales.js";
 
 const atlas = JSON.parse(readFileSync(new URL("../project/art/assets/atlas.json", import.meta.url)));
 const scene = sceneGeometry(atlas);
@@ -40,7 +41,7 @@ function fixture(random = () => 0, hasLine = true) {
 test("hidden pearl sequence through the browser input, HUD and shop", async t => {
   const keys = new EventTarget();
   const canvas = new EventTarget();
-  const document = { hidden: false };
+  const document = { hidden: false, documentElement: {} };
   const labels = new Map();
   const digits = Object.entries(atlas.assets["ui/ui_font_9"].glyphs)
     .filter(([letter]) => /[0-9]/.test(letter));
@@ -63,7 +64,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
       }
     }),
   });
-  const menu = Object.fromEntries(["menu", "resume", "reset"].map(action => [action,
+  const menu = Object.fromEntries(["menu", "resume", "reset", ...languages.map(({ id }) => "locale-" + id)].map(action => [action,
     Object.assign(new EventTarget(), {
       dataset: { action }, style: {}, hidden: true,
       setAttribute: (name, value) => labels.set(action + ":" + name, value),
@@ -80,7 +81,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     },
   });
   for (const [name, value] of Object.entries({
-    window: keys, document, innerWidth: scene.width, innerHeight: scene.height,
+    window: keys, document, navigator: { languages: ["en-US"] }, innerWidth: scene.width, innerHeight: scene.height,
     Image: class { async decode() {} },
     fetch: async () => ({ ok: true, json: async () => structuredClone(atlas) }),
     performance: { now: () => now },
@@ -123,6 +124,8 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
 
   const code = "klapaucius";
   assert.ok(!labels.get("aria-label").toLowerCase().includes(code));
+  dispatch(menu["locale-pt-BR"], "click", { detail: 1, clientX: 240, clientY: 149 });
+  assert.equal(document.documentElement.lang, "en");
   type(code + "kla");
   tap("Enter");
   type("paucius");
@@ -192,6 +195,10 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   assert.equal(document.activeElement, menu.resume);
   assert.equal(labels.get("resume:aria-label"), "Resume");
   assert.equal(labels.get("reset:aria-label"), "Reset");
+  dispatch(menu["locale-pt-BR"], "click", { detail: 0 });
+  assert.equal(document.documentElement.lang, "pt-BR");
+  assert.equal(labels.get("locale-pt-BR:aria-pressed"), "true");
+  assert.equal(labels.get("resume:aria-label"), "Retomar");
   click(310, 125);
   tap("q");
   assert.equal(draw(30), "100");
@@ -202,12 +209,98 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   dispatch(menu.reset, "click", { detail: 0 });
   assert.equal(document.activeElement, menu.menu);
   assert.equal(menu.resume.hidden, true);
+  assert.equal(document.documentElement.lang, "pt-BR");
   assert.equal(draw(), "");
   move("d", 22);
   move("s", 18);
   tap("q");
   for (let i = 0; i < 14; i++) tap("Enter");
   assert.equal(draw(), "0");
+});
+
+test("locale preference order, explicit persistence, and unavailable storage", () => {
+  for (const [preferences, expected] of [
+    [[], "en"], [["fr-CA", "ja"], "en"], [["de", "es-MX", "pt-BR"], "es"],
+    [["pt-PT", "en-CA"], "pt-BR"], [["en-GB", "es-AR"], "en"],
+    [["fr", "PT"], "pt-BR"], [["es"], "es"],
+  ]) assert.equal(preferredLocale(preferences), expected);
+
+  const unavailable = () => { throw new Error("Storage denied"); };
+  assert.equal(loadLocale(unavailable, ["es"]), "es");
+  assert.doesNotThrow(() => saveLocale(unavailable, "en"));
+  const storage = new Map([["manshing.locale", "invalid"]]);
+  const access = () => ({ getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) });
+  assert.equal(loadLocale(access, ["es"]), "es");
+  saveLocale(access, "en");
+  assert.equal(loadLocale(access, ["es"]), "en");
+});
+
+test("dialogue length and both reward gates follow the selected language between visits", () => {
+  const { round } = fixture(() => 0, false);
+  Object.assign(round.fish, { x: 424, y: 214 });
+  let copy = locales.en;
+  toggleShop(round, scene);
+  stepShop(round, 0.5, () => {}, copy.dialogue);
+  const progress = round.shopReveal / copy.dialogue[0].length;
+  toggleShop(round, scene);
+  relocalizeShop(round, copy.dialogue, locales.es.dialogue);
+  copy = locales.es;
+  toggleShop(round, scene);
+  assert.equal(round.shopEntry, 0);
+  assert.equal(round.shopReveal, progress * copy.dialogue[0].length);
+  assert.equal(panelButtons(round, "es")[1].caption, copy.reveal);
+  advanceShop(round, copy.dialogue);
+  toggleShop(round, scene);
+  relocalizeShop(round, copy.dialogue, locales["pt-BR"].dialogue);
+  copy = locales["pt-BR"];
+  toggleShop(round, scene);
+  assert.equal(round.shopReveal, copy.dialogue[0].length);
+  assert.equal(panelButtons(round, "pt-BR")[1].caption, copy.continue);
+  advanceShop(round, copy.dialogue);
+  for (let i = 1; i < copy.dialogue.length; i++) {
+    stepShop(round, copy.dialogue[i].length * 0.035 + 1, () => {}, copy.dialogue);
+    assert.equal(round.shopReveal, copy.dialogue[i].length);
+    advanceShop(round, copy.dialogue);
+  }
+  assert.equal(round.mode, "lineReward");
+  advanceShop(round, copy.dialogue);
+  assert.equal(round.mode, "baitReward");
+  assert.equal(round.hasLine, false);
+  advanceShop(round, copy.dialogue);
+  assert.equal(round.mode, "play");
+  assert.equal(round.hasLine, true);
+  assert.deepEqual([...round.ownedItems], ["hamburguer"]);
+});
+
+test("pixel fonts cover localized copy and draw a placeholder for unknown glyphs", () => {
+  function strings(value) {
+    if (typeof value === "string") return [value];
+    if (typeof value === "function") return [value(500)];
+    return Object.values(value).flatMap(strings);
+  }
+  const drawn = [];
+  const { measure, text } = drawing({
+    getContext: () => ({ drawImage: (...args) => drawn.push(args) }),
+  }, { atlas, images: {} });
+  for (const size of [7, 9, 14]) {
+    const glyphs = atlas.assets["ui/ui_font_" + size].glyphs;
+    for (const letter of [...strings(locales).join("") + strings(languages).join("")]) {
+      assert.ok(glyphs[letter], `missing '${letter}' at size ${size}`);
+    }
+    assert.equal(measure("o\u0303", size), measure("õ", size));
+    assert.equal(measure("🐟", size), measure("?", size));
+    text("🐟", 0, 0, undefined, size);
+    assert.deepEqual(drawn.pop().slice(1, 5), glyphs["?"].slice(0, 4));
+  }
+  const { round } = fixture();
+  round.mode = "shop";
+  for (const locale of Object.keys(locales)) {
+    const actions = panelButtons(round, locale);
+    assert.equal(actions.at(-1).caption, locales[locale].need(500));
+    for (const { bounds: [, , width], caption, owned } of actions) {
+      assert.ok(measure(caption) <= width - (owned ? 16 : 4), `${locale}: ${caption}`);
+    }
+  }
 });
 
 test("integer fit, fractional fit, edge coordinates and inert bars", () => {
@@ -372,7 +465,7 @@ test("touch swims to a reachable destination and takes only the selected action"
 });
 
 test("touch casts and reels only on a live rendered tug cue", () => {
-  const { round, events, until, advance } = fixture();
+  const { round, events, until, advance } = fixture(() => 0.99);
   const sound = event => events.push(event);
   const tap = (point, cues = null) => touchIntent(round, scene, point, cues, mouth, sound);
   assert.equal(tap(aim), null);
@@ -398,6 +491,7 @@ test("direct watch purchase preserves a paused tug and its launch bait", () => {
   click();
   until(() => round.cast.state === "tug");
   const cast = round.cast;
+  const band = cast.criticalBand;
   const time = round.time;
   Object.assign(round.fish, { x: 424, y: 214 });
   toggleShop(round, scene);
@@ -409,7 +503,9 @@ test("direct watch purchase preserves a paused tug and its launch bait", () => {
   assert.equal(round.time, time);
   assert.equal(round.cast, cast);
   assert.equal(cast.tier, 1);
+  assert.equal(cast.criticalBand, band);
   toggleShop(round, scene);
+  assert.equal(cast.criticalBand, band);
   advance(1.24);
   assert.equal(cast.state, "tug");
   click();
@@ -629,21 +725,98 @@ test("closest compatible walker wins, ties favor arrival order, and upgrades pre
   assert.equal(round.cast.tier, 3);
 });
 
-test("critical feedback fires once within 0.30 gameplay seconds and expires during play", () => {
-  for (const [delay, critical] of [[0, true], [0.30, true], [0.30 + 1 / 120, false]]) {
-    const { round, events, advance, click, until } = fixture();
+test("critical bands reach both interior extremes and change on consecutive tugs", () => {
+  const timer = atlas.assets["ui/ui_reel_timer"];
+  assert.equal(REEL_TRACK_WIDTH, timer.fill[2]);
+  assert.equal(REEL * 1000, timer.total_ms);
+  for (const [tier, width] of [[1, 10], [2, 7], [3, 4]]) {
+    const last = REEL_TRACK_WIDTH - width;
+    const almostOne = 1 - Number.EPSILON;
+    const rolls = [0, 0, almostOne, almostOne, 0];
+    let draws = 0;
+    const { round, click, until } = fixture(() => {
+      const roll = draws++ === 0 ? 0 : rolls.shift();
+      assert.notEqual(roll, undefined, "one random draw per tug");
+      return roll;
+    });
+    round.nextArrival = Infinity;
+    round.tier = 3;
+    const walker = round.citizens[0];
+    walker.tier = tier;
+    for (const [index, left] of [0, 1, last, last - 1, 0].entries()) {
+      click();
+      until(() => round.cast.state === "approach");
+      assert.equal(draws, index + 1);
+      until(() => round.cast.state === "tug");
+      assert.equal(draws, index + 2);
+      assert.equal(round.cast.tier, 3);
+      assert.equal(round.cast.citizen, walker);
+      assert.deepEqual(round.cast.criticalBand, { left, right: left + width });
+      until(() => round.cast === null);
+      assert.equal(round.effects[0].kind, "failure");
+    }
+  }
+});
+
+test("critical feedback follows the painted tick column through a shop pause", t => {
+  const fills = [];
+  const noop = () => {};
+  const context = new Proxy({
+    fillRect(x, y, width, height) { fills.push([x, y, width, height, this.fillStyle]); },
+  }, { get: (target, name) => target[name] ?? noop });
+  const canvas = { getContext: () => context };
+  const document = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: { createElement: () => ({ getContext: () => ({ drawImage: noop, fillRect: noop }) }) },
+  });
+  t.after(() => {
+    if (document) Object.defineProperty(globalThis, "document", document);
+    else delete globalThis.document;
+  });
+  const cases = [
+    { roll: 0.5, left: 18, reels: [[28, 28, false], [27.51, 28, false], [27.49, 27, true],
+      [23, 23, true], [18, 18, true], [17.99, 18, true], [17.51, 18, true], [17.49, 17, false]] },
+    { roll: 0.99, left: 36, reels: [[46, 46, false], [45.51, 46, false], [45.49, 45, true]] },
+    { roll: 0, left: 0, reels: [[0.01, 0, true]] },
+  ];
+  for (const { roll, left, reels } of cases) for (const [edge, tick, critical] of reels) {
+    const { round, events, advance, click, until } = fixture(() => roll);
     click();
     advance(1);
     click();
     assert.deepEqual(round.effects, []);
     assert.deepEqual(events, []);
     until(() => round.cast.state === "tug");
-    advance(delay);
+    const cast = round.cast;
+    const band = cast.criticalBand;
+    assert.deepEqual(band, { left, right: left + 10 });
+    round.time = cast.since + REEL * (1 - edge / REEL_TRACK_WIDTH);
+    const time = round.time;
     Object.assign(round.fish, { x: 424, y: 214 });
+    const render = worldRenderer(canvas, { atlas, images: {} }, scene);
+    function checkTimer() {
+      fills.length = 0;
+      const { reel } = render(round, null, false, null, false);
+      const [px, py, width] = reel.bounds[1];
+      const x = px + Math.floor((width - 48) / 2) + 1;
+      assert.deepEqual(fills.filter(([, y, w, h, color]) =>
+        (y === py + 14 || y === py + 18) && w === 1 && h === 2 && color === "#F5F8EB"), [
+        [x + tick, py + 14, 1, 2, "#F5F8EB"], [x + tick, py + 18, 1, 2, "#F5F8EB"],
+      ]);
+      assert.deepEqual(fills.find(([, y, , h, color]) => y === py + 16 && h === 2 && color === "#FFD17A"),
+        [x + left, py + 16, 10, 2, "#FFD17A"]);
+    }
+    checkTimer();
     toggleShop(round, scene);
     advance(2);
     click();
+    assert.equal(round.time, time);
+    assert.equal(round.cast.criticalBand, band);
+    assert.deepEqual(events, ["tug"]);
     toggleShop(round, scene);
+    assert.equal(round.cast.criticalBand, band);
+    checkTimer();
     click();
     click();
     assert.equal(round.catches.length, 1);
@@ -655,6 +828,34 @@ test("critical feedback fires once within 0.30 gameplay seconds and expires duri
     advance(0.2);
     assert.equal(round.effects.some(e => e.kind === "critical"), false);
     assert.equal(round.mode, "play");
+  }
+});
+
+test("the leftmost band stays critical until the 1.25-second window expires", () => {
+  for (const resolve of ["before expiry", "click at expiry", "step to expiry"]) {
+    const { round, events, click, until } = fixture();
+    click();
+    until(() => round.cast.state === "tug");
+    assert.equal(round.cast.criticalBand.left, 0);
+    if (resolve === "before expiry") {
+      stepRound(round, scene, REEL - 0.001, still, event => events.push(event), depth);
+      click();
+      assert.equal(round.catches[0].critical, true);
+      assert.deepEqual(events, ["tug", "critical"]);
+      continue;
+    }
+    if (resolve === "click at expiry") {
+      round.time = round.cast.since + REEL;
+      click();
+    } else {
+      stepRound(round, scene, REEL, still, event => events.push(event), depth);
+    }
+    assert.equal(round.cast.state, "retract");
+    assert.equal(round.effects[0].kind, "failure");
+    assert.equal(round.catches.length, 0);
+    assert.deepEqual(events, ["tug"]);
+    click();
+    assert.equal(round.effects.length, 1);
   }
 });
 
@@ -681,11 +882,12 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   advance(1.24);
   assert.equal(round.cast.state, "tug");
   until(() => round.cast.state === "retract");
-  assert.ok(round.time - time >= REEL);
-  assert.equal(round.effects[0].label, "Too late");
+  assert.ok(Math.abs(round.time - time - REEL) < 1e-9);
+  assert.equal(round.effects[0].kind, "failure");
   until(() => round.cast === null);
   click();
   until(() => round.cast.state === "tug");
+  advance(1.15);
   click();
   const body = round.catches[0];
   assert.equal(body.state, "launch");
@@ -851,7 +1053,7 @@ test("arrivals cannot take bait and beach time pauses during approach and tug", 
   until(() => round.cast.state === "tug");
   until(() => round.cast.state === "retract");
   assert.equal(walker.walkTime, walkTime);
-  assert.equal(round.effects[0].label, "Too late");
+  assert.equal(round.effects[0].kind, "failure");
   until(() => walker.state === "departing", 20);
   assert.ok(Math.abs(walker.walkTime - 18) < 1 / 120);
   until(() => !round.citizens.includes(walker));
@@ -860,10 +1062,11 @@ test("arrivals cannot take bait and beach time pauses during approach and tug", 
 
 test("ordinary and critical catches preserve their art and pay once on bay impact", () => {
   for (const [tier, delay, payout] of [[1, 0.5, 4], [2, 0.5, 8], [3, 0.5, 16],
-    [1, 0, 8], [2, 0, 16], [3, 0, 32]]) {
+    [1, 0.05, 8], [2, 0.05, 16], [3, 0.05, 32]]) {
     const { round, advance, click, until } = fixture(() => 0.99);
     const walker = round.citizens[0];
-    walker.tier = round.tier = tier;
+    walker.tier = tier;
+    round.tier = 3;
     click();
     until(() => round.cast.state === "tug");
     advance(delay);

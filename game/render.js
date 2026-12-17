@@ -1,9 +1,10 @@
 import { clamp, inside } from "./geometry.js";
 import {
-  BAITS, EPSILON, REEL, SHOP_DIALOGUE, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
-  isShopReward, nearestCatch, vehicleApproach, vehicleDeparture,
+  EPSILON, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
+  isShopReward, nearestCatch, reelTick, vehicleApproach, vehicleDeparture,
 } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
+import { languages, locales } from "./locales.js";
 
 const hudLeft = 8;
 const hudTop = 206;
@@ -37,53 +38,52 @@ const vehicles = ["motorcycle", "car", "helicopter"];
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] &&
   a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const box = (x, y, w, h) => [Math.round(x - w / 2), Math.round(y - h / 2), w, h];
-const menuButton = { id: "menu", bounds: [hudLeft, hudTop - 32, 28, 28], caption: "Menu" };
+const menuButton = { id: "menu", bounds: [hudLeft, hudTop - 32, 28, 28] };
 function menuRow(actions) {
   const width = 88;
   const gap = 8;
   const left = (480 - actions.length * width - (actions.length - 1) * gap) / 2;
-  return actions.map(([id, caption], index) => ({
-    id, caption, bounds: [left + index * (width + gap), 101, width, 24],
+  return actions.map((id, index) => ({
+    id, bounds: [left + index * (width + gap), 101, width, 24],
   }));
 }
-const startupActions = menuRow([["play", "Play"]]);
-const pausedActions = menuRow([["resume", "Resume"], ["reset", "Reset"]]);
-const okButton = { id: "ok", bounds: [196, 137, 88, 24], caption: "OK" };
-const dialogueClose = { id: "close", bounds: [292, 68, 64, 24], caption: "Close" };
+const startupActions = menuRow(["play"]);
+const pausedActions = menuRow(["resume", "reset"]);
+const languageActions = languages.map(({ id, name, lines }, index) => ({
+  id: "locale-" + id, locale: id, caption: name, lines,
+  bounds: [106 + index * 90, 127, 88, 24],
+}));
+const okButton = { id: "ok", bounds: [196, 137, 88, 24] };
+const dialogueClose = { id: "close", bounds: [292, 68, 64, 24] };
 const catalogClose = { ...dialogueClose, bounds: [292, 49, 64, 24] };
 const dialogueContinue = { id: "advance", bounds: [196, 171, 88, 24] };
-const rewardContinue = { id: "advance", bounds: [196, 149, 88, 24], caption: "Continue" };
+const rewardContinue = { id: "advance", bounds: [196, 149, 88, 24] };
 export const menuTitle = "MANSHING";
-export const menuSubtitle = "The Revenge";
-const winLines = ["You're now a", "cloud citizen!"];
-export const winMessage = winLines.join(" ");
-const legend = [
-  ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
-  ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
-];
-const touchLegend = [
-  ["Tap water", "Swim"], ["Tap sand", "Cast"], ["Tap tug cue", "Reel"],
-  ["Tap catch / bay", "Grab / sell"], ["Tap counter", "Shop"],
-];
 
-export function panelButtons(round) {
-  if (round.mode === "play") return [menuButton];
-  if (round.mode === "menu") return startupActions;
-  if (round.mode === "paused") return pausedActions;
-  if (round.mode === "win") return [okButton];
-  if (round.mode === "dialogue") return [dialogueClose, {
+export function panelButtons(round, locale = "en") {
+  const copy = locales[locale];
+  const translated = action => ({ ...action, caption: copy[action.id] });
+  if (round.mode === "play") return [translated(menuButton)];
+  if (round.mode === "menu" || round.mode === "paused") {
+    const actions = round.mode === "menu" ? startupActions : pausedActions;
+    return [...actions.map(translated), ...languageActions.map(action => ({
+      ...action, selected: action.locale === locale,
+    }))];
+  }
+  if (round.mode === "win") return [translated(okButton)];
+  if (round.mode === "dialogue") return [translated(dialogueClose), {
     ...dialogueContinue,
-    caption: round.shopReveal < SHOP_DIALOGUE[round.shopEntry].length ? "Reveal" : "Continue",
+    caption: round.shopReveal < copy.dialogue[round.shopEntry].length ? copy.reveal : copy.continue,
   }];
-  if (isShopReward(round)) return [rewardContinue];
+  if (isShopReward(round)) return [{ ...rewardContinue, caption: copy.continue }];
   if (round.mode !== "shop") return [];
-  return [catalogClose, ...SHOP_ITEMS.map((item, index) => {
+  return [translated(catalogClose), ...SHOP_ITEMS.map((item, index) => {
     const owned = round.ownedItems.has(item.id);
     const shortfall = item.price - round.pearls;
     return {
-      ...item, owned, bounds: [292, item.tier ? 89 + index * 28 : 185, 64, 24],
+      ...item, name: copy.items[item.id], owned, bounds: [292, item.tier ? 89 + index * 28 : 185, 64, 24],
       disabled: owned || shortfall > 0,
-      caption: owned ? "Bought" : shortfall > 0 ? "Need " + shortfall : "Buy",
+      caption: owned ? copy.bought : shortfall > 0 ? copy.need(shortfall) : copy.buy,
     };
   })];
 }
@@ -96,7 +96,7 @@ export function worldRenderer(canvas, art, scene) {
     "scene_depth_clusters", "shop_storefront_back"];
   const sides = new Map();
   const muted = "#AABAC6";
-  const dialogue = SHOP_DIALOGUE.map(entry => {
+  const dialogue = Object.fromEntries(Object.entries(locales).map(([locale, copy]) => [locale, copy.dialogue.map(entry => {
     const rows = [""];
     for (const word of entry.split(/ (?!\.\.\.$)/)) {
       const row = rows.at(-1);
@@ -105,30 +105,36 @@ export function worldRenderer(canvas, art, scene) {
       else rows[rows.length - 1] = next;
     }
     return rows;
-  });
+  })]));
 
   function centered(value, x, y, size = 7, color = foam) {
     text(value, x - Math.floor(measure(value, size) / 2), y, color, size);
   }
 
-  function button({ id, bounds: [x, y, w, h], caption, price, disabled }, pointer, focused, held) {
+  function button({ id, bounds: [x, y, w, h], caption, lines, selected, price, disabled }, pointer, focused, held) {
     const name = "ui/ui_button_" + w;
     const hover = inside(pointer, [x, y, w, h]);
     const pressed = id === held && (hover || (focused && !price));
     const state = disabled ? "disabled" : pressed ? "pressed" :
       focused && !price ? "focus" : hover ? "hover" : price ? "buy" : "rest";
     sprite(name, x, y, assets[name].states.indexOf(state));
-    centered(caption, x + w / 2, y + 8 + Number(state === "pressed"), 7, disabled ? muted : foam);
+    const color = disabled ? muted : selected ? amber : foam;
+    if (lines) {
+      lines.forEach((row, index) => centered(row, x + w / 2, y + 3 + index * 9, 7, color));
+    } else {
+      centered(caption, x + w / 2, y + 8 + Number(state === "pressed"), 7, color);
+    }
+    if (selected) rect(x + 4, y + 8, 2, 7, amber);
   }
 
-  function drawMenu(round, pointer, focused, held, touch) {
+  function drawMenu(actions, copy, pointer, focused, held, touch) {
     drawOrigin("ui/ui_panel_menu");
     sprite("ui/ui_icon_fish", 170, 45);
     centered(menuTitle, 258, 46, 14);
-    centered(menuSubtitle, 258, 65, 9, amber);
-    for (const action of panelButtons(round)) button(action, pointer, focused, held);
-    (touch ? touchLegend : legend).forEach(([input, action], i) => {
-      const y = 149 + 14 * i;
+    centered(copy.subtitle, 258, 65, 9, amber);
+    for (const action of actions) button(action, pointer, focused && action.id === "play", held);
+    (touch ? copy.touchLegend : copy.legend).forEach(([input, action], i) => {
+      const y = 155 + 14 * i;
       const width = Math.max(12, measure(input) + 8);
       panel("ui/ui_keycap", 136, y, width);
       centered(input, 136 + width / 2, y + 2);
@@ -218,7 +224,7 @@ export function worldRenderer(canvas, art, scene) {
     used.push([x - px, y - py, w, h]);
   }
 
-  function label(used, key, target, value, { reel = 0, coral = false } = {}) {
+  function label(used, key, target, value, { reel, coral = false } = {}) {
     const height = reel ? 24 : 14;
     const width = Math.max(reel ? 62 : 12, measure(value) + 8);
     const [x, y, w, h] = target;
@@ -251,9 +257,18 @@ export function worldRenderer(canvas, art, scene) {
         panel(reel ? "ui/ui_reel_prompt" : "ui/ui_prompt_chip" + (coral ? "_coral" : ""), lx, ly, width);
         text(value, lx + 4, ly + 4);
         if (reel) {
-          const tx = lx + Math.floor((width - 48) / 2);
-          sprite("ui/ui_reel_timer", tx, ly + 15);
-          rect(tx + 1, ly + 16, Math.ceil(46 * reel), 2, amber);
+          const name = "ui/ui_reel_timer";
+          const { cell: [trackWidth, trackHeight], fill: [insetX, insetY, , fillHeight] } = assets[name];
+          const tx = lx + Math.floor((width - trackWidth) / 2);
+          const ty = ly + 15;
+          const x = tx + insetX;
+          const y = ty + insetY;
+          const { left, right, tick } = reel;
+          sprite(name, tx, ty);
+          rect(x, y, tick, fillHeight, "#617789");
+          rect(x + left, y, right - left, fillHeight, amber);
+          rect(x + tick, ty - 1, 1, 2, foam);
+          rect(x + tick, ty + trackHeight - 1, 1, 2, foam);
         }
         return bounds;
       }
@@ -279,7 +294,7 @@ export function worldRenderer(canvas, art, scene) {
     sprite(baitAsset(tier), divider + 33, y + 12);
   }
 
-  function worldEffects(round, used, playable) {
+  function worldEffects(round, used, playable, copy) {
     for (const e of round.effects) {
       const age = round.time - e.start;
       if (e.kind === "sale") {
@@ -299,10 +314,11 @@ export function worldRenderer(canvas, art, scene) {
       } else if (e.kind === "critical" && playable) {
         const y = Math.round(18 - 8 * (1 - clamp(age / 0.16, 0, 1)) ** 2
           - 8 * clamp((age - 0.82) / 0.18, 0, 1));
-        used.push([179, y, 123, 14]);
-        panel("ui/ui_prompt_chip", 189, y, 102);
-        centered("Critical Catch", 240, y + 4, 7, amber);
-        const spread = 54 + Math.round(5 * clamp(age / 0.4, 0, 1));
+        const width = Math.max(102, measure(copy.critical) + 8);
+        used.push(box(240, y + 7, width + 21, 14));
+        panel("ui/ui_prompt_chip", 240 - Math.floor(width / 2), y, width);
+        centered(copy.critical, 240, y + 4, 7, amber);
+        const spread = Math.ceil(width / 2) + 3 + Math.round(5 * clamp(age / 0.4, 0, 1));
         for (const direction of [-1, 1]) {
           const x = 240 + spread * direction;
           const sparkle = Math.floor(age * 10) % 2 ? foam : amber;
@@ -313,7 +329,9 @@ export function worldRenderer(canvas, art, scene) {
     }
   }
 
-  return function render(round, pointer, focused, held, touch) {
+  return function render(round, pointer, focused, held, touch, locale = "en") {
+    const copy = locales[locale];
+    const actions = panelButtons(round, locale);
     const playable = round.mode === "play";
     const cues = playable ? { reel: null, catches: [], shop: [] } : null;
     drawOrigin("scene/scene_backdrop_decorated");
@@ -321,7 +339,7 @@ export function worldRenderer(canvas, art, scene) {
     for (const layer of terrain) drawOrigin("scene/" + layer);
     if (round.mode === "menu") {
       drawOrigin("scene/shop_storefront_front");
-      drawMenu(round, pointer, focused, held, touch);
+      drawMenu(actions, copy, pointer, focused, held, touch);
       sides.clear();
       return;
     }
@@ -429,23 +447,23 @@ export function worldRenderer(canvas, art, scene) {
       sprite("ui/ui_reel_marker", markerX, markerY);
       used.push(box(markerX, markerY - 5, 8, 12));
       const prompt = label(used, "reel", box(cast.x, cast.y - 7, 22, 18),
-        touch ? "Tap to reel" : "Click to reel", { reel: 1 - age / REEL });
+        touch ? copy.tapReel : copy.clickReel, { reel: { ...cast.criticalBand, tick: reelTick(age) } });
       const bounds = [box(markerX, markerY - 5, 16, 18)];
       if (prompt) bounds.push(prompt);
       cues.reel = { cast, bounds };
     }
 
-    worldEffects(round, used, playable);
+    worldEffects(round, used, playable, copy);
     if (playable) {
       for (const e of round.effects) {
-        if (!e.label) continue;
+        if (e.kind !== "blocked" && e.kind !== "failure" && e.kind !== "drop") continue;
         const target = e.kind === "blocked" ? fishBounds : box(e.x, e.y - 1, 18, 14);
-        label(used, e.kind, target, e.label, { coral: e.kind !== "drop" });
+        label(used, e.kind, target, copy[e.kind], { coral: e.kind !== "drop" });
       }
       const grab = !carried && nearestCatch(round);
       if (carried) {
         label(used, "drop-action", fishBounds, scene.inBay(carried.x) ?
-          "Sell human for $" + catchPayout(carried) : touch ? "Tap bay to sell" : "E · Drop");
+          copy.sell(catchPayout(carried)) : touch ? copy.tapSell : copy.keyDrop);
       } else if (grab) {
         const bounds = box(grab.x, grab.y + 1, 30, 18);
         const [x, y, w, h] = bounds;
@@ -458,11 +476,11 @@ export function worldRenderer(canvas, art, scene) {
             sprite(name, left, top, 0, flipX * flipY, flipY === -1 ? Math.PI : 0);
           }
         }
-        const prompt = label(used, "grab", [x - 2, y - 2, w + 4, h + 4], touch ? "Tap to grab" : "E · Grab");
+        const prompt = label(used, "grab", [x - 2, y - 2, w + 4, h + 4], touch ? copy.tapGrab : copy.keyGrab);
         if (prompt) cues.catches.push({ body: grab, bounds: prompt });
       }
       if (inside(fish, scene.shopZone)) {
-        const prompt = label(used, "shop", box(...scene.counter, 18, 16), touch ? "Tap to shop" : "Q · Shop");
+        const prompt = label(used, "shop", box(...scene.counter, 18, 16), touch ? copy.tapShop : copy.keyShop);
         if (prompt) cues.shop.push(prompt);
       }
     }
@@ -470,22 +488,22 @@ export function worldRenderer(canvas, art, scene) {
     if (round.mode === "dialogue") {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_shop");
-      text("Shopkeeper", 124, 76, amber, 9);
+      text(copy.shopkeeper, 124, 76, amber, 9);
       if (!touch) text("Q", 278, 78);
       rect(124, 92, 232, 1, "#617789");
       let remaining = Math.floor(round.shopReveal);
-      for (const [row, words] of dialogue[round.shopEntry].entries()) {
+      for (const [row, words] of dialogue[locale][round.shopEntry].entries()) {
         if (remaining <= 0) break;
         text(words.slice(0, remaining), 124, 104 + row * 12, foam, 9);
         remaining -= words.length + 1;
       }
-      if (!touch) text("Enter", 152, 179, amber);
-      for (const action of panelButtons(round)) button(action, pointer, false, held);
+      if (!touch) text(copy.enter, 152, 179, amber);
+      for (const action of actions) button(action, pointer, false, held);
     } else if (isShopReward(round)) {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_win");
       const lineReward = round.mode === "lineReward";
-      centered(lineReward ? "Manshing Line" : BAITS[0], 240, 103, 9, amber);
+      centered(lineReward ? copy.lineReward : copy.items.hamburguer, 240, 103, 9, amber);
       const age = round.rewardAge;
       const bob = Math.round(2 * Math.sin(age * 6));
       const scale = 1 + Math.min(lineReward ? 1 : 2, Math.floor(age * 18));
@@ -497,17 +515,17 @@ export function worldRenderer(canvas, art, scene) {
         rect(x - 2, y, 5, 1, amber);
         rect(x, y - 2, 1, 5, amber);
       }
-      if (!touch) text("Enter", 157, 157, amber);
-      button(rewardContinue, pointer, false, held);
+      if (!touch) text(copy.enter, 157, 157, amber);
+      button(actions[0], pointer, false, held);
     } else if (round.mode === "shop") {
       drawOrigin("ui/ui_shop_scrim");
       drawOrigin("ui/ui_panel_catalog");
-      text("Shop", 124, 57, foam, 9);
+      text(copy.shop, 124, 57, foam, 9);
       if (!touch) text("Q", 278, 59);
       rect(124, 73, 232, 1, "#617789");
-      text("Baits", 124, 77, amber, 9);
-      text("Transport", 124, 173, amber, 9);
-      for (const action of panelButtons(round)) {
+      text(copy.baits, 124, 77, amber, 9);
+      text(copy.transport, 124, 173, amber, 9);
+      for (const action of actions) {
         if (action.id === "close") {
           button(action, pointer, false, held);
           continue;
@@ -526,19 +544,19 @@ export function worldRenderer(canvas, art, scene) {
           const check = "#80DCBD";
           line({ x: x + 4, y: y + 12 }, { x: x + 7, y: y + 15 }, check);
           line({ x: x + 7, y: y + 15 }, { x: x + 13, y: y + 9 }, check);
-          text(action.caption, x + 20, y + 8);
+          text(action.caption, x + 16, y + 8);
         } else {
           button(action, pointer, focused, held);
         }
       }
       rect(124, 217, 232, 1, "#617789");
       sprite("props/item_pearl", 132, 229);
-      text("Balance", 144, 224, foam, 9);
+      text(copy.balance, 144, 224, foam, 9);
       text(String(round.pearls), 204, 222, pearl, 14);
     } else if (round.mode === "win") {
       drawOrigin("ui/ui_panel_win");
-      winLines.forEach((line, index) => centered(line, 240, 108 + index * 12, 9));
-      button(okButton, pointer, focused, held);
+      copy.victory.forEach((line, index) => centered(line, 240, 108 + index * 12, 9));
+      button(actions[0], pointer, focused, held);
       return;
     }
     if (hud) drawHud(round, hud);
@@ -546,13 +564,13 @@ export function worldRenderer(canvas, art, scene) {
       rect(...objective, ink);
       const [x, y, , height] = objective;
       rect(x, y, 1, height, amber);
-      text("Objective: Go to the clouds", x + 5, y + 3, amber, 9);
-      text("Buy the Balloon", x + 5, y + 15, foam, 9);
+      text(copy.objective[0], x + 5, y + 3, amber, 9);
+      text(copy.objective[1], x + 5, y + 15, foam, 9);
     }
     if (playable) drawMenuGear(pointer);
     if (round.mode === "paused") {
       drawOrigin("ui/ui_shop_scrim");
-      drawMenu(round, pointer, false, held, touch);
+      drawMenu(actions, copy, pointer, false, held, touch);
     }
     return cues;
   };
