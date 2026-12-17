@@ -5,7 +5,7 @@ export const fishTug = "actors/fish_player_tug";
 export const fishAir = "actors/fish_player_air_flop";
 export const citizenAsset = (layer, clip, appearance) =>
   "beachgoers/beachgoer_" + layer + "_" + appearance + "_" + clip;
-export const baitAsset = tier => "props/bait_" + BAITS[tier - 1].toLowerCase().replaceAll(" ", "_");
+export const baitAsset = tier => "props/bait_" + BAITS[tier - 1];
 const rider = "vehicles/vehicle_motorcycle_rider";
 export const riderAsset = appearance => rider + "_" + appearance.slice(-2);
 
@@ -118,8 +118,9 @@ export function drawing(canvas, { atlas: { assets }, images }) {
   }
 
   const font = size => assets["ui/ui_font_" + size].glyphs;
+  const glyph = (size, letter) => font(size)[letter] ?? font(size)["?"];
   const measure = (label, size = 7) =>
-    [...label].reduce((width, letter) => width + font(size)[letter][4], 0);
+    [...label.normalize("NFC")].reduce((width, letter) => width + glyph(size, letter)[4], 0);
 
   function text(label, x, y, color = foam, size = 7) {
     const name = "ui/ui_font_" + size;
@@ -140,8 +141,8 @@ export function drawing(canvas, { atlas: { assets }, images }) {
     }
     x = Math.round(x);
     y = Math.round(y);
-    for (const letter of label) {
-      const [sx, sy, w, h, advance] = font(size)[letter];
+    for (const letter of label.normalize("NFC")) {
+      const [sx, sy, w, h, advance] = glyph(size, letter);
       if (w && h) ctx.drawImage(image, sx, sy, w, h, x, y, w, h);
       x += advance;
     }

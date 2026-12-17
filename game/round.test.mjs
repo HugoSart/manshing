@@ -4,11 +4,12 @@ import test from "node:test";
 import { inside, pointerAt, sceneGeometry, viewport } from "./geometry.js";
 import {
   REEL, REEL_TRACK_WIDTH, SHOP_DIALOGUE, advanceShop, buy, castClick, catchPayout, freshRound, interactCatch,
-  nearestCatch, stepAscent, stepRound, stepShop, toggleShop,
+  nearestCatch, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop,
 } from "./round.js";
 import { panelButtons, worldRenderer } from "./render.js";
-import { animationFrame, citizenAsset, citizenLayers } from "./art.js";
+import { animationFrame, citizenAsset, citizenLayers, drawing } from "./art.js";
 import { finishTouchIntent, touchIntent } from "./touch.js";
+import { languages, loadLocale, locales, preferredLocale, saveLocale } from "./locales.js";
 
 const atlas = JSON.parse(readFileSync(new URL("../project/art/assets/atlas.json", import.meta.url)));
 const scene = sceneGeometry(atlas);
@@ -40,7 +41,7 @@ function fixture(random = () => 0, hasLine = true) {
 test("hidden pearl sequence through the browser input, HUD and shop", async t => {
   const keys = new EventTarget();
   const canvas = new EventTarget();
-  const document = { hidden: false };
+  const document = { hidden: false, documentElement: {} };
   const labels = new Map();
   const digits = Object.entries(atlas.assets["ui/ui_font_9"].glyphs)
     .filter(([letter]) => /[0-9]/.test(letter));
@@ -63,7 +64,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
       }
     }),
   });
-  const menu = Object.fromEntries(["menu", "resume", "reset"].map(action => [action,
+  const menu = Object.fromEntries(["menu", "resume", "reset", ...languages.map(({ id }) => "locale-" + id)].map(action => [action,
     Object.assign(new EventTarget(), {
       dataset: { action }, style: {}, hidden: true,
       setAttribute: (name, value) => labels.set(action + ":" + name, value),
@@ -80,7 +81,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     },
   });
   for (const [name, value] of Object.entries({
-    window: keys, document, innerWidth: scene.width, innerHeight: scene.height,
+    window: keys, document, navigator: { languages: ["en-US"] }, innerWidth: scene.width, innerHeight: scene.height,
     Image: class { async decode() {} },
     fetch: async () => ({ ok: true, json: async () => structuredClone(atlas) }),
     performance: { now: () => now },
@@ -123,6 +124,8 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
 
   const code = "klapaucius";
   assert.ok(!labels.get("aria-label").toLowerCase().includes(code));
+  dispatch(menu["locale-pt-BR"], "click", { detail: 1, clientX: 240, clientY: 149 });
+  assert.equal(document.documentElement.lang, "en");
   type(code + "kla");
   tap("Enter");
   type("paucius");
@@ -192,6 +195,10 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   assert.equal(document.activeElement, menu.resume);
   assert.equal(labels.get("resume:aria-label"), "Resume");
   assert.equal(labels.get("reset:aria-label"), "Reset");
+  dispatch(menu["locale-pt-BR"], "click", { detail: 0 });
+  assert.equal(document.documentElement.lang, "pt-BR");
+  assert.equal(labels.get("locale-pt-BR:aria-pressed"), "true");
+  assert.equal(labels.get("resume:aria-label"), "Retomar");
   click(310, 125);
   tap("q");
   assert.equal(draw(30), "100");
@@ -202,12 +209,98 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
   dispatch(menu.reset, "click", { detail: 0 });
   assert.equal(document.activeElement, menu.menu);
   assert.equal(menu.resume.hidden, true);
+  assert.equal(document.documentElement.lang, "pt-BR");
   assert.equal(draw(), "");
   move("d", 22);
   move("s", 18);
   tap("q");
   for (let i = 0; i < 14; i++) tap("Enter");
   assert.equal(draw(), "0");
+});
+
+test("locale preference order, explicit persistence, and unavailable storage", () => {
+  for (const [preferences, expected] of [
+    [[], "en"], [["fr-CA", "ja"], "en"], [["de", "es-MX", "pt-BR"], "es"],
+    [["pt-PT", "en-CA"], "pt-BR"], [["en-GB", "es-AR"], "en"],
+    [["fr", "PT"], "pt-BR"], [["es"], "es"],
+  ]) assert.equal(preferredLocale(preferences), expected);
+
+  const unavailable = () => { throw new Error("Storage denied"); };
+  assert.equal(loadLocale(unavailable, ["es"]), "es");
+  assert.doesNotThrow(() => saveLocale(unavailable, "en"));
+  const storage = new Map([["manshing.locale", "invalid"]]);
+  const access = () => ({ getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) });
+  assert.equal(loadLocale(access, ["es"]), "es");
+  saveLocale(access, "en");
+  assert.equal(loadLocale(access, ["es"]), "en");
+});
+
+test("dialogue length and both reward gates follow the selected language between visits", () => {
+  const { round } = fixture(() => 0, false);
+  Object.assign(round.fish, { x: 424, y: 214 });
+  let copy = locales.en;
+  toggleShop(round, scene);
+  stepShop(round, 0.5, () => {}, copy.dialogue);
+  const progress = round.shopReveal / copy.dialogue[0].length;
+  toggleShop(round, scene);
+  relocalizeShop(round, copy.dialogue, locales.es.dialogue);
+  copy = locales.es;
+  toggleShop(round, scene);
+  assert.equal(round.shopEntry, 0);
+  assert.equal(round.shopReveal, progress * copy.dialogue[0].length);
+  assert.equal(panelButtons(round, "es")[1].caption, copy.reveal);
+  advanceShop(round, copy.dialogue);
+  toggleShop(round, scene);
+  relocalizeShop(round, copy.dialogue, locales["pt-BR"].dialogue);
+  copy = locales["pt-BR"];
+  toggleShop(round, scene);
+  assert.equal(round.shopReveal, copy.dialogue[0].length);
+  assert.equal(panelButtons(round, "pt-BR")[1].caption, copy.continue);
+  advanceShop(round, copy.dialogue);
+  for (let i = 1; i < copy.dialogue.length; i++) {
+    stepShop(round, copy.dialogue[i].length * 0.035 + 1, () => {}, copy.dialogue);
+    assert.equal(round.shopReveal, copy.dialogue[i].length);
+    advanceShop(round, copy.dialogue);
+  }
+  assert.equal(round.mode, "lineReward");
+  advanceShop(round, copy.dialogue);
+  assert.equal(round.mode, "baitReward");
+  assert.equal(round.hasLine, false);
+  advanceShop(round, copy.dialogue);
+  assert.equal(round.mode, "play");
+  assert.equal(round.hasLine, true);
+  assert.deepEqual([...round.ownedItems], ["hamburguer"]);
+});
+
+test("pixel fonts cover localized copy and draw a placeholder for unknown glyphs", () => {
+  function strings(value) {
+    if (typeof value === "string") return [value];
+    if (typeof value === "function") return [value(500)];
+    return Object.values(value).flatMap(strings);
+  }
+  const drawn = [];
+  const { measure, text } = drawing({
+    getContext: () => ({ drawImage: (...args) => drawn.push(args) }),
+  }, { atlas, images: {} });
+  for (const size of [7, 9, 14]) {
+    const glyphs = atlas.assets["ui/ui_font_" + size].glyphs;
+    for (const letter of [...strings(locales).join("") + strings(languages).join("")]) {
+      assert.ok(glyphs[letter], `missing '${letter}' at size ${size}`);
+    }
+    assert.equal(measure("o\u0303", size), measure("õ", size));
+    assert.equal(measure("🐟", size), measure("?", size));
+    text("🐟", 0, 0, undefined, size);
+    assert.deepEqual(drawn.pop().slice(1, 5), glyphs["?"].slice(0, 4));
+  }
+  const { round } = fixture();
+  round.mode = "shop";
+  for (const locale of Object.keys(locales)) {
+    const actions = panelButtons(round, locale);
+    assert.equal(actions.at(-1).caption, locales[locale].need(500));
+    for (const { bounds: [, , width], caption, owned } of actions) {
+      assert.ok(measure(caption) <= width - (owned ? 16 : 4), `${locale}: ${caption}`);
+    }
+  }
 });
 
 test("integer fit, fractional fit, edge coordinates and inert bars", () => {
@@ -660,7 +753,7 @@ test("critical bands reach both interior extremes and change on consecutive tugs
       assert.equal(round.cast.citizen, walker);
       assert.deepEqual(round.cast.criticalBand, { left, right: left + width });
       until(() => round.cast === null);
-      assert.equal(round.effects[0].label, "Too late");
+      assert.equal(round.effects[0].kind, "failure");
     }
   }
 });
@@ -758,7 +851,7 @@ test("the leftmost band stays critical until the 1.25-second window expires", ()
       stepRound(round, scene, REEL, still, event => events.push(event), depth);
     }
     assert.equal(round.cast.state, "retract");
-    assert.equal(round.effects[0].label, "Too late");
+    assert.equal(round.effects[0].kind, "failure");
     assert.equal(round.catches.length, 0);
     assert.deepEqual(events, ["tug"]);
     click();
@@ -790,7 +883,7 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   assert.equal(round.cast.state, "tug");
   until(() => round.cast.state === "retract");
   assert.ok(Math.abs(round.time - time - REEL) < 1e-9);
-  assert.equal(round.effects[0].label, "Too late");
+  assert.equal(round.effects[0].kind, "failure");
   until(() => round.cast === null);
   click();
   until(() => round.cast.state === "tug");
@@ -960,7 +1053,7 @@ test("arrivals cannot take bait and beach time pauses during approach and tug", 
   until(() => round.cast.state === "tug");
   until(() => round.cast.state === "retract");
   assert.equal(walker.walkTime, walkTime);
-  assert.equal(round.effects[0].label, "Too late");
+  assert.equal(round.effects[0].kind, "failure");
   until(() => walker.state === "departing", 20);
   assert.ok(Math.abs(walker.walkTime - 18) < 1 / 120);
   until(() => !round.citizens.includes(walker));
