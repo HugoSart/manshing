@@ -22,7 +22,7 @@ const depth = rest.sockets[0].ground[1] - rest.pivot[1];
 test("tutorial copy, fitting, and HUD hit targets across documented viewports", () => {
   const expectedEnglish = [
     "Click on the beach to throw the bait",
-    "Grab the human and drop it in the shop yellow area",
+    "Tow the human into the $ bay to sell automatically",
     "Buy new baits to catch healthier humans",
     "HINT: If you do a perfect catch (catch while in the inner window), you get extra pearls.",
   ];
@@ -82,8 +82,8 @@ function fixture(random = () => 0, hasLine = true) {
     for (let i = 0; i < frames; i++) stepRound(round, scene, 1 / 120, move, e => events.push(e), depth);
   }
   const click = (point = aim) => castClick(round, scene, point, mouth, e => events.push(e));
-  function until(predicate, limit = 6) {
-    for (let i = 0; i < limit * 120 && !predicate(); i++) advance(1 / 120);
+  function until(predicate, limit = 6, move = still) {
+    for (let i = 0; i < limit * 120 && !predicate(); i++) advance(1 / 120, move);
     assert.ok(predicate(), "condition reached within " + limit + "s");
   }
   return { round, events, advance, click, until };
@@ -597,6 +597,41 @@ test("touch swims to a reachable destination and takes only the selected action"
   assert.equal(round.mode, "shop");
 });
 
+test("touch sale targets work from both sides and preserve the distinct counter", () => {
+  const [left, top, width, height] = scene.bay;
+  const center = left + width / 2;
+  const marker = [center - 15, top - 35, 30, 30];
+  const [x, y] = scene.counter;
+  const counter = { x, y };
+  const overlap = { x: left + width - 1, y };
+  const stripe = { x: center, y: scene.floor };
+  const cues = { sale: marker, shop: [marker] };
+
+  for (const point of [overlap, stripe, { ...stripe, y: stripe.y + 1 }, { x: center, y: top - 20 }]) {
+    for (const start of [left - 50, left + width + 50]) {
+      const { round, events } = fixture();
+      const body = { x: start, y: top - 24, state: "settled", tier: 2, critical: false };
+      round.catches.push(body);
+      Object.assign(round.fish, { x: body.x, y: body.y });
+      interactCatch(round);
+      assert.equal(touchIntent(round, scene, counter, cues, mouth).kind, "shop");
+      const intent = touchIntent(round, scene, point, cues, mouth);
+      assert.equal(intent.kind, "sell");
+      for (let i = 0; i < 240; i++) {
+        stepRound(round, scene, 1 / 120, still, e => events.push(e), depth, intent.destination);
+        if (finishTouchIntent(round, scene, intent)) break;
+      }
+      assert.equal(round.pearls, 8);
+      assert.equal(round.mode, "play");
+      assert.equal(round.carried, null);
+      assert.deepEqual(events, ["sale"]);
+      assert.equal(touchIntent(round, scene, counter, cues, mouth).kind, "shop");
+      assert.equal(touchIntent(round, scene, stripe, cues, mouth), undefined);
+      assert.equal(touchIntent(round, scene, { x: center, y: top + height / 2 }, null, mouth).kind, "swim");
+    }
+  }
+});
+
 test("touch casts and reels only on a live rendered tug cue", () => {
   const { round, events, until, advance } = fixture(() => 0.99);
   const sound = event => events.push(event);
@@ -1094,7 +1129,7 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   toggleShop(round, scene);
   advance(3, { x: 1, y: 1 });
   click();
-  interactCatch(round, scene);
+  interactCatch(round);
   assert.equal(round.time, time);
   assert.equal(round.fish.x, 424);
   assert.equal(round.cast.state, "tug");
@@ -1129,22 +1164,19 @@ test("miss, retry, pause, launch, tow, off-bay recovery and exactly one sale", (
   const farther = { ...body, x: body.x + 15 };
   round.catches.unshift(farther);
   assert.equal(nearestCatch(round), body);
-  interactCatch(round, scene);
+  interactCatch(round);
   assert.equal(round.carried, body);
   click();
   assert.ok(round.effects.some(e => e.kind === "blocked"));
-  interactCatch(round, scene);
+  interactCatch(round);
   until(() => body.state === "settled");
   assert.equal(round.pearls, 0);
   round.catches.shift();
-  interactCatch(round, scene);
+  interactCatch(round);
   assert.equal(round.carried, body);
-  advance(1, { x: 1, y: 0 });
-  assert.ok(scene.inBay(body.x));
-  assert.equal(round.pearls, 0);
   round.tier = 3;
-  interactCatch(round, scene);
-  until(() => round.pearls > 0);
+  until(() => round.carried === null, 2, { x: 1, y: 0 });
+  assert.ok(inside(body, scene.bay));
   assert.equal(round.pearls, 8);
   assert.equal(round.stamp, round.time);
   assert.equal(round.catches.length, 0);
@@ -1286,7 +1318,7 @@ test("arrivals cannot take bait and beach time pauses during approach and tug", 
   assert.equal(walker.x, scene.entrance[0]);
 });
 
-test("ordinary and critical catches preserve their art and pay once on bay impact", () => {
+test("ordinary and critical catches preserve their art and pay once on tow entry", () => {
   for (const [tier, delay, payout] of [[1, 0.5, 4], [2, 0.5, 8], [3, 0.5, 16],
     [1, 0.05, 8], [2, 0.05, 16], [3, 0.05, 32]]) {
     const { round, advance, click, until } = fixture(() => 0.99);
@@ -1304,21 +1336,95 @@ test("ordinary and critical catches preserve their art and pay once on bay impac
     assert.deepEqual(identity(body), identity(walker));
     until(() => body.state === "settled");
     Object.assign(round.fish, { x: body.x, y: body.y, facing: 1 });
-    interactCatch(round, scene);
+    interactCatch(round);
     assert.equal(round.carried, body);
+    round.tier = 1;
     Object.assign(round.fish, { x: scene.bay[0] + 30, y: 214 });
     advance(1 / 120);
-    assert.ok(scene.inBay(body.x));
+    assert.ok(inside(body, scene.bay));
     assert.deepEqual(identity(body), identity(walker));
     assert.equal(catchPayout(body), payout);
-    round.tier = 1;
-    interactCatch(round, scene);
-    assert.equal(round.pearls, 0);
-    until(() => round.pearls > 0);
     assert.equal(round.pearls, payout);
     assert.equal(round.catches.length, 0);
     advance(3);
     assert.equal(round.pearls, payout);
+  }
+});
+
+test("sale rectangle ends where the two-pixel floor stripe begins", () => {
+  assert.deepEqual(scene.bay, [358, 181, 48, 57]);
+  assert.deepEqual(scene.bayStripe, [358, 238, 48, 2]);
+  for (const [x, y, expected] of [
+    [358, 181, true], [405, 237, true],
+    [357, 181, false], [406, 181, false],
+    [358, 180, false], [358, 238, false], [405, 239, false],
+  ]) {
+    assert.equal(inside({ x, y }, scene.bay), expected, `sale rectangle at (${x}, ${y})`);
+  }
+});
+
+test("only a towed human entering the sale rectangle earns a payout", () => {
+  const [left, top] = scene.bay;
+  const { round, events, advance } = fixture();
+  const body = { x: left - 25, y: top - 1, state: "settled", tier: 1, critical: false };
+  const fresh = { x: left + 4, y: top - 1, state: "launch", vx: 0, vy: 150, wet: true, angle: 0 };
+  round.catches.push(body, fresh);
+  Object.assign(round.fish, { x: body.x, y: body.y - 4, facing: 1 });
+  interactCatch(round);
+  advance(0.5, { x: 1, y: 0 });
+  assert.ok(inside(fresh, scene.bay));
+  assert.equal(round.pearls, 0, "a tow one pixel above the bay and a fresh reel inside earn zero");
+  assert.equal(round.carried, body);
+  advance(0.5, { x: -1, y: 0 });
+  advance(8 / 120, { x: 0, y: 1 });
+  advance(0.375, { x: 1, y: 0 });
+  assert.ok(inside(round.fish, scene.bay));
+  assert.ok(body.x < left);
+  assert.equal(round.pearls, 0, "fish arrival leaves the trailing human outside");
+  advance(0.2, { x: 1, y: 0 });
+  assert.equal(round.pearls, 4);
+  assert.equal(round.carried, null);
+  assert.deepEqual(round.catches, [fresh]);
+  advance(0.4, { x: -1, y: 0 });
+  advance(0.4, { x: 1, y: 0 });
+  assert.equal(round.pearls, 4);
+  assert.equal(events.filter(event => event === "sale").length, 1);
+});
+
+test("a released catch settles inside the bay and can be recovered and sold once", () => {
+  for (const touch of [false, true]) {
+    const { round, events, advance, until } = fixture();
+    const body = { x: 368, y: 174, state: "settled", tier: 1, critical: false };
+    Object.assign(round.fish, { x: 390, y: 170, facing: 1 });
+    round.catches.push(body);
+    interactCatch(round);
+    advance(1 / 120);
+    assert.equal(round.carried, body);
+    assert.equal(inside(body, scene.bay), false);
+    interactCatch(round);
+    assert.equal(body.state, "released");
+    until(() => body.state === "settled");
+    assert.ok(inside(body, scene.bay));
+    assert.equal(round.pearls, 0);
+    assert.deepEqual(events, []);
+
+    Object.assign(round.fish, { x: 350, y: 217, facing: 1 });
+    if (touch) {
+      const cues = { catches: [{ body, bounds: [353, body.y - 8, 30, 18] }] };
+      const grab = touchIntent(round, scene, body, cues, mouth);
+      assert.equal(grab.kind, "grab");
+      assert.equal(finishTouchIntent(round, scene, grab), true);
+    } else interactCatch(round);
+    assert.equal(round.carried, body);
+    assert.equal(round.pearls, 0);
+
+    until(() => round.carried === null, 2, { x: 1, y: 0 });
+    assert.ok(inside(body, scene.bay));
+    assert.deepEqual(round.catches, []);
+    advance(0.5, { x: -1, y: 0 });
+    advance(0.5, { x: 1, y: 0 });
+    assert.equal(round.pearls, 4);
+    assert.deepEqual(events, ["sale"]);
   }
 });
 

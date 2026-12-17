@@ -32,7 +32,7 @@ The player swims freely between the casting area, the seafloor, and the shop. A 
 | Tap empty water or inert scenery | Swim to the tapped point or the closest point within the swim area, then stop. |
 | Tap empty submerged bank or seabed | Keep the fish idle or continue its current course or pending interaction. |
 | Tap exposed sand, beachside sky, or the tug cue | Cast from the current mouth position or reel during the tug window. The visible timer prompt and yellow tug marker accept the reel tap. |
-| Tap a settled human or the marked bay | Approach and grab the selected human. While towing, tap the bay to approach and release the catch over the sale floor. The bay takes priority where it overlaps the counter target. |
+| Tap a settled human, the bay, the floor stripe, or the $ marker | Approach and grab the selected human. While towing, tap the bay, stripe, or $ to guide the human into the bay for an automatic sale. The sale target takes priority where it overlaps a shop target. |
 | Tap the counter or shop marker | Approach and open the dialogue or catalog. |
 | Tap a panel control | Activate **Play**, **Reveal**, **Continue**, **Close**, an enabled **Buy**, or victory **OK**. Each dialogue action and reward confirmation takes a separate tap. |
 
@@ -52,8 +52,8 @@ Higher-tier walkers continue their stroll past lower-tier bait. The selected wal
 
 - A human becomes collectible after settling on the seafloor. Settled catches linger indefinitely and stay where they landed while the fish swims away or collects another one. A dazed blink and a contextual **E · Grab** prompt distinguish a ready catch from a falling one.
 - The fish can carry one human, who trails visibly behind it. When several catches are in range, the prompt highlights the nearest one. Pressing E while carrying releases the current catch. The fish can pick it up again after it settles.
-- Tow the catch over the shop's marked drop bay to see **Sell human for $X** and press E to release it. On touch, tap the stripe to approach and release the catch. The floor inside the bay is the point of sale. A catch that lands elsewhere stays on the seabed. A fish swimming through the bay with a catch still in tow keeps carrying it.
-- On a valid impact, the shopkeeper rings up the sale, the catch disappears in a bubble pop, the payout floats up over the floor, and the pearl balance rises. Each catch earns one payout based on the citizen's tier. The critical bonus stays with the catch through landing, towing, and recovery.
+- The 48 × 57 pixel sale rectangle sits immediately above the 2-pixel floor stripe. During active play, an opaque bobbing **$** marks the bay while towing. Tap the bay, stripe, or **$** to guide the tow into the rectangle from either side. A released catch can settle in the bay and be picked up again.
+- When the trailing human's center enters the rectangle in tow, the shopkeeper rings up the sale, the catch disappears in a bubble pop, the payout floats up, and the pearl balance rises. Each catch earns one payout based on the citizen's tier. The critical bonus stays with the catch through landing, towing, and recovery.
 
 ## Citizens and bait
 
