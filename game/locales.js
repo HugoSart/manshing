@@ -58,7 +58,7 @@ export const locales = {
     pearls: amount => amount + " pearls",
     items: { hamburguer: "Hamburguer", sneaker: "Sneaker", brolex_watch: "Brolex Watch", balloon: "Balloon" },
     bought: "Bought", buy: "Buy", need: amount => "Need " + amount,
-    victory: ["You're now a", "cloud citizen!"],
+    victory: ["On your way up, a seagull", "caught and ate you. So now you're dead.", "But you won the game!"],
     loadError: "Could not load Manshing. Serve the repository over HTTP.",
     dialogue: [
       "Hey fish, are you tired of eating baits from humans?",
@@ -93,7 +93,7 @@ export const locales = {
     pearls: amount => amount + (amount === 1 ? " pérola" : " pérolas"),
     items: { hamburguer: "Hambúrguer", sneaker: "Tênis", brolex_watch: "Relógio Brolex", balloon: "Balão" },
     bought: "Já tem", buy: "Comprar", need: amount => "Faltam " + amount,
-    victory: ["Você agora mora", "nas nuvens!"],
+    victory: ["Na subida, uma gaivota te pegou", "e te comeu. Agora você está morto.", "Mas você ganhou o jogo!"],
     loadError: "Não foi possível carregar Manshing. Sirva o repositório por HTTP.",
     dialogue: [
       "Ei, peixe! Cansou de comer as iscas dos humanos?",
@@ -128,7 +128,7 @@ export const locales = {
     pearls: amount => amount + (amount === 1 ? " perla" : " perlas"),
     items: { hamburguer: "Hamburguesa", sneaker: "Zapatilla", brolex_watch: "Reloj Brolex", balloon: "Globo" },
     bought: "Comprado", buy: "Comprar", need: amount => "Faltan " + amount,
-    victory: ["¡Ya vives en", "las nubes!"],
+    victory: ["Mientras subías, una gaviota te atrapó", "y te comió. Ahora estás muerto.", "¡Pero ganaste el juego!"],
     loadError: "No se pudo cargar Manshing. Sirve el repositorio mediante HTTP.",
     dialogue: [
       "¡Eh, pez! ¿Te cansaste de comer el cebo de los humanos?",

@@ -85,15 +85,15 @@ Ascent                                Win, after the sprite clears
 │ ↑ balloon                    │     │          quiet scene          │
 │ |                             │     │                               │
 │ fish   ↑                      │     │       ┌───────────────┐       │
-│~~~~~~~~~~~~~~~ waterline ~~~~~│     │       │ You're now a  │       │
-│                               │     │       │ cloud citizen!│       │
+│~~~~~~~~~~~~~~~ waterline ~~~~~│     │       │ Seagull ending│       │
+│                               │     │       │ You won!      │       │
 │    °                          │     │       │     [ OK ]    │       │
 │      ° bubbles                │     │       └───────────────┘       │
 │ [ pearl │ line bait ]         │     │                                │
 └───────────────────────────────┘     └───────────────────────────────┘
 ```
 
-Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear the objective, interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 184 × 76 panel at (148, 97). Center **You're now a cloud citizen!** on two lines in the 9 px font. Give the 88 × 24 OK button initial focus and use **You're now a cloud citizen! OK** as the canvas button's accessible name. OK returns to the menu. The next Play creates a fresh round with zero pearls, one Tier 1 walker, both rewards pending, casting locked, the counter marker visible, and the HUD and objective hidden.
+Close the shop on purchase, deduct 500 pearls, attach the balloon, and clear the objective, interaction prompts, aim marks, and the active line presentation. Lock play input and pause catches and arrivals. Keep the camera fixed for the roughly 3-second sequence. Start with the balloon wobble, trail bubbles underwater, and show tail flop above water. Reveal the win panel only once the whole fish and balloon assembly has cleared the canvas. Replace the HUD with a centered 304 × 76 panel at (88, 97). Center the localized seagull ending on three lines in the 9 px font. Give the 88 × 24 OK button initial focus and use the full localized message followed by **OK** as the canvas button's accessible name. OK returns to the menu. The next Play creates a fresh round with zero pearls, one Tier 1 walker, both rewards pending, casting locked, the counter marker visible, and the HUD and objective hidden.
 
 ## Contextual feedback
 
