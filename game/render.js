@@ -1,7 +1,7 @@
 import { clamp, inside } from "./geometry.js";
 import {
-  BAITS, EPSILON, REEL, SHOP_DIALOGUE, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
-  isShopReward, nearestCatch, vehicleApproach, vehicleDeparture,
+  BAITS, EPSILON, SHOP_DIALOGUE, SHOP_ITEMS, STEP_OUT, baitPosition, catchPayout,
+  isShopReward, nearestCatch, reelTick, vehicleApproach, vehicleDeparture,
 } from "./round.js";
 import { baitAsset, citizenAsset, citizenLayers, drawing, fishAir, fishPose, fishSwim, riderAsset } from "./art.js";
 
@@ -191,7 +191,7 @@ export function worldRenderer(canvas, art, scene) {
     used.push([x - px, y - py, w, h]);
   }
 
-  function label(used, key, target, value, { reel = 0, coral = false } = {}) {
+  function label(used, key, target, value, { reel, coral = false } = {}) {
     const height = reel ? 24 : 14;
     const width = Math.max(reel ? 62 : 12, measure(value) + 8);
     const [x, y, w, h] = target;
@@ -224,9 +224,18 @@ export function worldRenderer(canvas, art, scene) {
         panel(reel ? "ui/ui_reel_prompt" : "ui/ui_prompt_chip" + (coral ? "_coral" : ""), lx, ly, width);
         text(value, lx + 4, ly + 4);
         if (reel) {
-          const tx = lx + Math.floor((width - 48) / 2);
-          sprite("ui/ui_reel_timer", tx, ly + 15);
-          rect(tx + 1, ly + 16, Math.ceil(46 * reel), 2, amber);
+          const name = "ui/ui_reel_timer";
+          const { cell: [trackWidth, trackHeight], fill: [insetX, insetY, , fillHeight] } = assets[name];
+          const tx = lx + Math.floor((width - trackWidth) / 2);
+          const ty = ly + 15;
+          const x = tx + insetX;
+          const y = ty + insetY;
+          const { left, right, tick } = reel;
+          sprite(name, tx, ty);
+          rect(x, y, tick, fillHeight, "#617789");
+          rect(x + left, y, right - left, fillHeight, amber);
+          rect(x + tick, ty - 1, 1, 2, foam);
+          rect(x + tick, ty + trackHeight - 1, 1, 2, foam);
         }
         return bounds;
       }
@@ -402,7 +411,7 @@ export function worldRenderer(canvas, art, scene) {
       sprite("ui/ui_reel_marker", markerX, markerY);
       used.push(box(markerX, markerY - 5, 8, 12));
       const prompt = label(used, "reel", box(cast.x, cast.y - 7, 22, 18),
-        touch ? "Tap to reel" : "Click to reel", { reel: 1 - age / REEL });
+        touch ? "Tap to reel" : "Click to reel", { reel: { ...cast.criticalBand, tick: reelTick(age) } });
       const bounds = [box(markerX, markerY - 5, 16, 18)];
       if (prompt) bounds.push(prompt);
       cues.reel = { cast, bounds };
