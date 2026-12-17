@@ -38,7 +38,8 @@ export const locales = {
     subtitle: "The Revenge",
     controls: "Manshing. WASD to swim, click sand to cast, click on tug to reel, E to grab or drop, Q near the counter. On touch, tap water to swim, sand to cast, the tug cue to reel, a catch to grab, the marked bay to sell, or the counter to shop.",
     play: "Play", resume: "Resume", reset: "Reset", menu: "Menu", ok: "OK",
-    close: "Close", reveal: "Reveal", continue: "Continue", enter: "Enter",
+    close: "Close", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Reveal", continue: "Continue", enter: "Enter",
+    tutorial: ["Click on the beach to throw the bait", "Grab the human and drop it in the shop yellow area", "Buy new baits to catch healthier humans", "HINT: If you do a perfect catch (catch while in the inner window), you get extra pearls."],
     legend: [
       ["WASD", "Swim"], ["Mouse", "Aim at sand"], ["Left click", "Cast / reel"],
       ["E", "Grab / drop"], ["Q", "Shop (near counter)"],
@@ -73,7 +74,8 @@ export const locales = {
     subtitle: "A Vingança",
     controls: "Manshing. Use WASD para nadar, clique na areia para lançar a linha e na fisgada para puxar. E para pegar ou soltar, Q perto do balcão. Na tela de toque, toque na água para nadar, na areia para lançar, no aviso para puxar, na captura para pegar, na área marcada para vender ou no balcão para abrir a loja.",
     play: "Jogar", resume: "Retomar", reset: "Reiniciar", menu: "Menu", ok: "OK",
-    close: "Fechar", reveal: "Revelar", continue: "Continuar", enter: "Enter",
+    close: "Fechar", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Revelar", continue: "Continuar", enter: "Enter",
+    tutorial: ["Clique na praia para lançar a isca", "Pegue a pessoa e solte-a na área amarela da loja", "Compre novas iscas para pescar humanos mais saudáveis", "DICA: Se você fizer uma captura perfeita (pescar dentro da janela interna), ganha pérolas extras."],
     legend: [
       ["WASD", "Nadar"], ["Mouse", "Mirar na areia"], ["Clique esquerdo", "Lançar / puxar"],
       ["E", "Pegar / soltar"], ["Q", "Loja (no balcão)"],
@@ -108,7 +110,8 @@ export const locales = {
     subtitle: "La venganza",
     controls: "Manshing. Usa WASD para nadar, haz clic en la arena para lanzar y en el tirón para recoger el sedal. E para agarrar o soltar, Q cerca del mostrador. En pantalla táctil, toca el agua para nadar, la arena para lanzar, el aviso para tirar, la captura para agarrarla, la zona marcada para vender o el mostrador para abrir la tienda.",
     play: "Jugar", resume: "Reanudar", reset: "Reiniciar", menu: "Menú", ok: "OK",
-    close: "Cerrar", reveal: "Revelar", continue: "Continuar", enter: "Intro",
+    close: "Cerrar", tutorialTitle: "Tutorial", tutorialButton: "Tutorial", reveal: "Revelar", continue: "Continuar", enter: "Intro",
+    tutorial: ["Haz clic en la playa para lanzar el cebo", "Agarra a la persona y déjala en la zona amarilla de la tienda", "Compra cebos nuevos para pescar humanos más sanos", "PISTA: Si haces una captura perfecta (pescas dentro de la ventana interior), obtienes perlas extra."],
     legend: [
       ["WASD", "Nadar"], ["Ratón", "Apuntar a la arena"], ["Clic izquierdo", "Lanzar / tirar"],
       ["E", "Agarrar / soltar"], ["Q", "Tienda (mostrador)"],
