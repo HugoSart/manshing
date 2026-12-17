@@ -134,6 +134,7 @@ test("hidden pearl sequence through the browser input, HUD and shop", async t =>
     "#fullscreen": Object.assign(new EventTarget(), {
       style: {}, setAttribute: (name, value) => labels.set("fullscreen:" + name, value),
     }),
+    "#fullscreen-art": { width: 194, height: 11, getContext: () => context(noop) },
     "#rotate-hint": {}, "#fullscreen-status": {},
     "#tutorial-description": description,
   };
