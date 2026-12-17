@@ -1,7 +1,7 @@
 import { inside, pointerAt, sceneGeometry } from "./geometry.js";
 import { BAITS, advanceShop, buy, castClick, freshRound, interactCatch, isShopReward, relocalizeShop, stepAscent, stepRound, stepShop, toggleShop } from "./round.js";
 import { fishPose, loadArt } from "./art.js";
-import { menuTitle, panelButtons, worldRenderer } from "./render.js";
+import { fullscreenBounds, menuTitle, panelButtons, worldRenderer } from "./render.js";
 import { finishTouchIntent, touchIntent } from "./touch.js";
 import { loadLocale, locales, saveLocale } from "./locales.js";
 import { setupDisplay } from "./display.js";
@@ -65,7 +65,7 @@ function gameAudio() {
 }
 
 const canvas = document.querySelector("canvas");
-const menuControls = [...document.querySelectorAll("#round-menu button")];
+const menuControls = [...document.querySelectorAll("#round-menu button[data-action]")];
 const tutorialDescription = document.querySelector("#tutorial-description");
 const storage = () => window.localStorage;
 let locale = loadLocale(storage, navigator.languages?.length ? navigator.languages : [navigator.language || "en"]);
@@ -102,6 +102,14 @@ async function start() {
     touchPress = cues = null;
   });
 
+  function positionControl(control, [x, y, w, h]) {
+    Object.assign(control.style, {
+      left: `${100 * x / scene.width}%`, top: `${100 * y / scene.height}%`,
+      width: `${100 * w / scene.width}%`, height: `${100 * h / scene.height}%`,
+    });
+  }
+  positionControl(display.button, fullscreenBounds);
+
   function updateCanvasName() {
     const copy = locales[locale];
     let name = copy.controls;
@@ -122,6 +130,7 @@ async function start() {
 
   function updateControls(previousMode, moveFocus = true) {
     const single = round.mode === "menu" || round.mode === "win";
+    display.update(round.mode === "menu" || round.mode === "paused");
     const actions = currentActions();
     const focusId = round.mode === "tutorial" ? "tutorial-close" :
       previousMode === "tutorial" && round.mode === "play" ? "tutorial" :
@@ -135,7 +144,6 @@ async function start() {
       const action = actions.find(item => item.id === control.dataset.action);
       control.hidden = !action;
       if (!action) continue;
-      const [x, y, w, h] = action.bounds;
       control.setAttribute("aria-label", action.caption);
       if (round.mode === "tutorial") control.setAttribute("aria-describedby", "tutorial-description");
       else control.removeAttribute("aria-describedby");
@@ -143,10 +151,7 @@ async function start() {
         control.setAttribute("lang", action.locale);
         control.setAttribute("aria-pressed", String(action.selected));
       }
-      Object.assign(control.style, {
-        left: `${100 * x / scene.width}%`, top: `${100 * y / scene.height}%`,
-        width: `${100 * w / scene.width}%`, height: `${100 * h / scene.height}%`,
-      });
+      positionControl(control, action.bounds);
     }
     if (moveFocus && focusId) menuControls.find(control => control.dataset.action === focusId && !control.hidden)?.focus({ preventScroll: true });
     if (moveFocus && single) canvas.focus({ preventScroll: true });
@@ -171,7 +176,6 @@ async function start() {
       relocalizeShop(round, locales[locale].dialogue, locales[language].dialogue);
       locale = language;
       document.documentElement.lang = locale;
-      display.update();
       updateControls(undefined, false);
       return;
     }
@@ -369,7 +373,7 @@ async function start() {
     }
     updateCanvasName();
     cues = render(round, touchPress?.id ? touchPress.point : pointer, document.activeElement === canvas,
-      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch, locale);
+      keyPress?.id ?? pointerPress?.id ?? touchPress?.id, touch, locale, !display.button.hidden);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
