@@ -459,7 +459,7 @@ export function worldRenderer(canvas, art, scene) {
     }
 
     if (playable && round.hasLine && pointer && !inside(pointer, menuButton.bounds) && !cast && !carried) {
-      const valid = inside(pointer, scene.sand);
+      const valid = scene.castTarget(pointer);
       if (valid) {
         const dx = fish.x - pointer.x;
         const dy = fish.y - pointer.y;
